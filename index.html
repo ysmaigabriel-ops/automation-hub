@@ -992,22 +992,19 @@ function logout() {
 
 function initializeGoogle() {
 
-  if (
-    CONFIG.GOOGLE_CLIENT_ID ===
-    "COLOCA_AQUI_TU_GOOGLE_CLIENT_ID"
-  ) {
+if (
+  !CONFIG.GOOGLE_CLIENT_ID ||
+  !CONFIG.GOOGLE_CLIENT_ID.trim().endsWith(".apps.googleusercontent.com")
+) {
 
-    statusMessage(
+  statusMessage(
+    "El Client ID de Google no tiene un formato válido.",
+    "error"
+  );
 
-      "Falta configurar el Client ID de Google.",
+  return;
 
-      "error"
-
-    );
-
-    return;
-
-  }
+}
 
   if (!window.google?.accounts?.id) {
 
