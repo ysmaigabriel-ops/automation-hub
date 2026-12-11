@@ -4,1090 +4,451 @@
 
 <head>
 
-<meta charset="UTF-8">
+  <meta charset="UTF-8">
 
-<meta name="viewport"
-      content="width=device-width, initial-scale=1">
+  <meta name="viewport"
+    content="width=device-width, initial-scale=1">
 
-<meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="referrer"
+    content="strict-origin-when-cross-origin">
 
-<title>Automation Hub | Workspace</title>
+  <title>Automation Hub | Workspace</title>
 
-<script
-  src="https://accounts.google.com/gsi/client"
-  async
-  defer>
-</script>
+  <link rel="stylesheet" href="./styles.css">
 
-<style>
+  <script
+    src="https://accounts.google.com/gsi/client"
+    async defer>
+  </script>
 
-/* =========================================
-   AUTOMATION HUB — DESIGN SYSTEM
-========================================= */
+  <script src="./config.js" defer></script>
 
-:root {
+  <script src="./api.js" defer></script>
 
-  --background: #101827;
-  --primary: #233b61;
-  --primary-hover: #304d78;
-  --white: #ffffff;
-  --text: #172033;
-  --muted: #64748b;
-  --border: #e2e8f0;
-  --surface: #f8fafc;
+  <script src="./auth.js" defer></script>
 
-  --success: #166534;
-  --success-bg: #ecfdf3;
-
-  --error: #b91c1c;
-  --error-bg: #fef2f2;
-
-}
-
-* {
-  box-sizing: border-box;
-}
-
-body {
-
-  margin: 0;
-
-  font-family:
-    Inter,
-    -apple-system,
-    BlinkMacSystemFont,
-    "Segoe UI",
-    Arial,
-    sans-serif;
-
-  background:
-    radial-gradient(
-      ellipse at top,
-      #233b61 0%,
-      #101827 65%
-    );
-
-  color: var(--text);
-
-  min-height: 100vh;
-
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  padding: 24px;
-
-}
-
-
-/* =========================================
-   LOGIN CARD
-========================================= */
-
-.login-card {
-
-  width: 100%;
-  max-width: 440px;
-
-  background: var(--white);
-
-  padding: 38px;
-
-  border-radius: 22px;
-
-  box-shadow:
-    0 25px 80px rgba(0,0,0,.25);
-
-}
-
-.logo {
-
-  width: 54px;
-  height: 54px;
-
-  background: var(--primary);
-  color: white;
-
-  display: flex;
-  align-items: center;
-  justify-content: center;
-
-  border-radius: 14px;
-
-  margin-bottom: 20px;
-
-}
-
-.logo svg {
-
-  width: 30px;
-  height: 30px;
-
-}
-
-h1 {
-
-  font-size: 28px;
-  letter-spacing: -1px;
-
-  margin: 0 0 7px;
-
-}
-
-.brand-label {
-
-  font-size: 10px;
-
-  font-weight: 700;
-
-  letter-spacing: 1.5px;
-
-  color: var(--muted);
-
-  margin-bottom: 24px;
-
-}
-
-.separator {
-
-  border: none;
-
-  border-top: 1px solid var(--border);
-
-  margin: 24px 0;
-
-}
-
-h2 {
-
-  font-size: 19px;
-
-  letter-spacing: -.4px;
-
-  margin: 0 0 12px;
-
-}
-
-.subtitle {
-
-  font-size: 14px;
-
-  color: var(--muted);
-
-  line-height: 1.7;
-
-  margin-bottom: 26px;
-
-}
-
-
-/* =========================================
-   GOOGLE LOGIN
-========================================= */
-
-#googleButton {
-
-  min-height: 44px;
-
-  display: flex;
-
-  justify-content: center;
-
-  width: 100%;
-
-}
-
-
-/* =========================================
-   STATUS MESSAGES
-========================================= */
-
-.status {
-
-  margin-top: 20px;
-
-  font-size: 13px;
-
-  line-height: 1.6;
-
-  padding: 14px;
-
-  border-radius: 9px;
-
-  background: #f1f5f9;
-
-  color: #475569;
-
-  overflow-wrap: anywhere;
-
-}
-
-.status.success {
-
-  background: var(--success-bg);
-
-  color: var(--success);
-
-}
-
-.status.error {
-
-  background: var(--error-bg);
-
-  color: var(--error);
-
-}
-
-.status.loading {
-
-  background: #eff6ff;
-
-  color: #1d4ed8;
-
-}
-
-
-/* =========================================
-   USER PROFILE
-========================================= */
-
-.profile {
-
-  margin-top: 22px;
-
-  padding: 18px;
-
-  border: 1px solid var(--border);
-
-  border-radius: 12px;
-
-  background: var(--surface);
-
-}
-
-.profile-title {
-
-  font-size: 14px;
-
-  font-weight: 700;
-
-  margin-bottom: 18px;
-
-}
-
-.profile-row {
-
-  padding: 10px 0;
-
-  border-bottom: 1px solid var(--border);
-
-}
-
-.profile-row:last-of-type {
-
-  border-bottom: none;
-
-}
-
-.profile-label {
-
-  display: block;
-
-  font-size: 11px;
-
-  text-transform: uppercase;
-
-  letter-spacing: .7px;
-
-  color: var(--muted);
-
-  margin-bottom: 5px;
-
-}
-
-.profile-value {
-
-  font-size: 14px;
-
-  font-weight: 600;
-
-  overflow-wrap: anywhere;
-
-}
-
-
-/* =========================================
-   BUTTONS
-========================================= */
-
-button {
-
-  border: none;
-
-  border-radius: 9px;
-
-  padding: 13px 16px;
-
-  width: 100%;
-
-  margin-top: 12px;
-
-  font-size: 13px;
-
-  font-weight: 600;
-
-  cursor: pointer;
-
-  transition: background .2s;
-
-}
-
-button:disabled {
-
-  opacity: .6;
-
-  cursor: not-allowed;
-
-}
-
-.primary-button {
-
-  background: var(--primary);
-
-  color: white;
-
-}
-
-.primary-button:hover {
-
-  background: var(--primary-hover);
-
-}
-
-.secondary-button {
-
-  background: white;
-
-  color: var(--text);
-
-  border: 1px solid var(--border);
-
-}
-
-.secondary-button:hover {
-
-  background: #f1f5f9;
-
-}
-
-
-/* =========================================
-   FOOTER
-========================================= */
-
-.footer {
-
-  text-align: center;
-
-  font-size: 11px;
-
-  line-height: 1.7;
-
-  color: #94a3b8;
-
-}
-
-[hidden] {
-
-  display: none !important;
-
-}
-
-
-/* =========================================
-   RESPONSIVE
-========================================= */
-
-@media (max-width: 480px) {
-
-  body {
-
-    padding: 16px;
-
-  }
-
-  .login-card {
-
-    padding: 26px;
-
-    border-radius: 17px;
-
-  }
-
-  h1 {
-
-    font-size: 25px;
-
-  }
-
-}
-
-</style>
+  <script src="./app.js" defer></script>
 
 </head>
 
-
 <body>
-
-<main class="login-card">
-
-  <!-- LOGOTIPO -->
-
-  <div class="logo">
-
-    <svg
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      stroke-width="1.7"
-      stroke-linecap="round"
-      stroke-linejoin="round"
-      aria-hidden="true">
-
-      <rect x="3" y="3"
-            width="6" height="6" rx="1.5"/>
-
-      <rect x="15" y="3"
-            width="6" height="6" rx="1.5"/>
-
-      <rect x="9" y="15"
-            width="6" height="6" rx="1.5"/>
-
-      <path d="M6 9v3h12V9"/>
-
-      <path d="M12 12v3"/>
-
-    </svg>
-
-  </div>
-
-
-  <!-- IDENTIDAD -->
-
-  <h1>Automation Hub</h1>
-
-  <div class="brand-label">
-
-    MARKETING AUTOMATION WORKSPACE
-
-  </div>
-
-  <hr class="separator">
-
 
   <!-- LOGIN -->
 
-  <section id="loginSection">
+  <section id="loginScreen" class="login-screen">
 
-    <h2>Bienvenido a tu espacio de trabajo</h2>
+    <main class="login-card">
 
-    <p class="subtitle">
+      <div class="logo">⌘</div>
 
-      Gestiona, documenta y organiza las
-      automatizaciones de tus clientes
-      desde un solo lugar.
+      <h1>Automation Hub</h1>
 
-    </p>
+      <div class="brand-label">
 
-    <div id="googleButton"></div>
+        MARKETING AUTOMATION WORKSPACE
+
+      </div>
+
+      <h2>Bienvenido a tu espacio de trabajo</h2>
+
+      <p class="muted">
+
+        Gestiona, documenta y organiza
+        tus automatizaciones desde un solo lugar.
+
+      </p>
+
+      <div id="googleButton"></div>
+
+      <div id="loginStatus"
+        class="status"
+        role="status"
+        aria-live="polite">
+
+        Acceso exclusivo para usuarios autorizados.
+
+      </div>
+
+      <footer class="login-footer">
+
+        Automation Hub © 2026
+
+        <br>
+
+        Workspace privado · v2.0
+
+      </footer>
+
+    </main>
 
   </section>
 
 
-  <!-- ESTADO -->
+  <!-- APLICACIÓN -->
 
-  <div
-    id="status"
-    class="status"
-    role="status"
-    aria-live="polite">
+  <div id="appScreen" class="app" hidden>
 
-    Acceso exclusivo para usuarios autorizados.
+    <aside id="sidebar" class="sidebar">
+
+      <div class="brand">
+
+        <div class="logo">⌘</div>
+
+        <div>
+
+          <strong>Automation Hub</strong>
+
+          <small>Marketing workspace</small>
+
+        </div>
+
+      </div>
+
+
+      <div class="workspace-box">
+
+        <label for="workspaceSelect">
+
+          Espacio de trabajo
+
+        </label>
+
+        <select id="workspaceSelect"></select>
+
+      </div>
+
+
+      <nav aria-label="Menú principal">
+
+        <div class="nav-label">
+
+          General
+
+        </div>
+
+        <button class="nav-button active"
+          data-page="dashboard">
+
+          <span class="nav-icon">▥</span>
+
+          Dashboard
+
+        </button>
+
+        <button class="nav-button"
+          data-page="clientes">
+
+          <span class="nav-icon">▦</span>
+
+          Clientes
+
+        </button>
+
+
+        <div class="nav-label">
+
+          Marketing
+
+        </div>
+
+        <button class="nav-button"
+          data-page="lanzamientos">
+
+          <span class="nav-icon">↗</span>
+
+          Lanzamientos
+
+        </button>
+
+        <button class="nav-button"
+          data-page="campanas">
+
+          <span class="nav-icon">◎</span>
+
+          Campañas
+
+        </button>
+
+        <button class="nav-button"
+          data-page="publicaciones">
+
+          <span class="nav-icon">▤</span>
+
+          Publicaciones
+
+        </button>
+
+
+        <div class="nav-label">
+
+          Documentación
+
+        </div>
+
+        <button class="nav-button"
+          data-page="automatizaciones">
+
+          <span class="nav-icon">⌘</span>
+
+          Automatizaciones
+
+        </button>
+
+        <button class="nav-button"
+          data-page="disparadores">
+
+          <span class="nav-icon">ϟ</span>
+
+          Disparadores
+
+        </button>
+
+        <button class="nav-button"
+          data-page="mensajes">
+
+          <span class="nav-icon">▱</span>
+
+          Mensajes
+
+        </button>
+
+        <button class="nav-button"
+          data-page="etiquetas">
+
+          <span class="nav-icon">◇</span>
+
+          Etiquetas
+
+        </button>
+
+        <button class="nav-button"
+          data-page="campos">
+
+          <span class="nav-icon">▧</span>
+
+          Campos personalizados
+
+        </button>
+
+        <button class="nav-button"
+          data-page="historial">
+
+          <span class="nav-icon">◷</span>
+
+          Historial
+
+        </button>
+
+      </nav>
+
+
+      <div class="sidebar-footer">
+
+        <div class="user-profile">
+
+          <div id="userAvatar" class="avatar"></div>
+
+          <div>
+
+            <strong id="userName"></strong>
+
+            <small id="userRole"></small>
+
+          </div>
+
+        </div>
+
+        <button id="logoutButton"
+          class="button logout">
+
+          Cerrar sesión
+
+        </button>
+
+      </div>
+
+    </aside>
+
+
+    <!-- CONTENIDO PRINCIPAL -->
+
+    <main class="main">
+
+      <header class="topbar">
+
+        <button id="mobileMenu"
+          class="button secondary mobile-menu"
+          aria-label="Abrir menú">
+
+          ☰
+
+        </button>
+
+        <div class="muted">
+
+          Workspace /
+
+          <strong id="breadcrumb">
+
+            Dashboard
+
+          </strong>
+
+        </div>
+
+        <div id="connectionStatus"
+          class="connection"
+          role="status">
+
+          ● Conectando
+
+        </div>
+
+      </header>
+
+      <section id="pageContent"
+        class="content">
+
+      </section>
+
+    </main>
 
   </div>
 
 
-  <!-- PERFIL DEL USUARIO -->
+  <!-- FORMULARIO DE CLIENTES -->
 
-  <section
-    id="profile"
-    class="profile"
+  <dialog id="clientDialog">
+
+    <form id="clientForm">
+
+      <div class="modal-header">
+
+        <h2 id="clientDialogTitle">
+
+          Nuevo cliente
+
+        </h2>
+
+      </div>
+
+      <div class="modal-body">
+
+        <div class="field">
+
+          <label for="clientName">
+
+            Nombre de la marca *
+
+          </label>
+
+          <input id="clientName"
+            type="text"
+            maxlength="150"
+            required
+            placeholder="Nombre del cliente">
+
+        </div>
+
+        <div class="field">
+
+          <label for="clientDescription">
+
+            Descripción
+
+          </label>
+
+          <textarea id="clientDescription"
+            maxlength="3000"
+            placeholder="Información sobre la marca">
+          </textarea>
+
+        </div>
+
+        <div class="field">
+
+          <label for="clientLogo">
+
+            URL del logotipo (opcional)
+
+          </label>
+
+          <input id="clientLogo"
+            type="url"
+            maxlength="2000"
+            placeholder="https://">
+
+        </div>
+
+        <div class="field"
+          id="clientStateField"
+          hidden>
+
+          <label for="clientState">
+
+            Estado
+
+          </label>
+
+          <select id="clientState">
+
+            <option value="activo">
+
+              Activo
+
+            </option>
+
+            <option value="inactivo">
+
+              Inactivo
+
+            </option>
+
+          </select>
+
+        </div>
+
+        <div id="clientFormStatus"
+          class="status error"
+          role="alert"
+          hidden>
+        </div>
+
+      </div>
+
+      <div class="modal-footer">
+
+        <button type="button"
+          id="cancelClientButton"
+          class="button secondary">
+
+          Cancelar
+
+        </button>
+
+        <button type="submit"
+          id="saveClientButton"
+          class="button primary">
+
+          Guardar cliente
+
+        </button>
+
+      </div>
+
+    </form>
+
+  </dialog>
+
+
+  <!-- NOTIFICACIONES -->
+
+  <div id="toast"
+    class="toast"
+    role="status"
+    aria-live="polite"
     hidden>
-
-    <div class="profile-title">
-
-      Tu espacio de trabajo
-
-    </div>
-
-    <div class="profile-row">
-
-      <span class="profile-label">
-        Nombre
-      </span>
-
-      <span
-        class="profile-value"
-        id="userName">
-      </span>
-
-    </div>
-
-    <div class="profile-row">
-
-      <span class="profile-label">
-        Correo electrónico
-      </span>
-
-      <span
-        class="profile-value"
-        id="userEmail">
-      </span>
-
-    </div>
-
-    <div class="profile-row">
-
-      <span class="profile-label">
-        Rol
-      </span>
-
-      <span
-        class="profile-value"
-        id="userRole">
-      </span>
-
-    </div>
-
-    <div class="profile-row">
-
-      <span class="profile-label">
-        Clientes disponibles
-      </span>
-
-      <span
-        class="profile-value"
-        id="clientCount">
-      </span>
-
-    </div>
-
-
-    <button
-      type="button"
-      id="testButton"
-      class="primary-button">
-
-      Probar conexión con el backend
-
-    </button>
-
-    <button
-      type="button"
-      id="logoutButton"
-      class="secondary-button">
-
-      Cerrar sesión
-
-    </button>
-
-  </section>
-
-
-  <!-- FOOTER -->
-
-  <hr class="separator">
-
-  <footer class="footer">
-
-    Automation Hub © 2026
-
-    <br>
-
-    Workspace privado · v1.0
-
-  </footer>
-
-</main>
-
-
-<script>
-
-/* =========================================
-   CONFIGURACIÓN PRINCIPAL
-========================================= */
-
-const CONFIG = {
-
-  GOOGLE_CLIENT_ID:
-    "454693453389-0l68ro98cgs21hgdifrsguf9lm6h13p6.apps.googleusercontent.com",
-
-  API_URL:
-    "https://automation-hub-api.ysmaigabriel.workers.dev/api"
-
-};
-
-
-/* =========================================
-   ESTADO DE SESIÓN
-========================================= */
-
-// El token se mantiene únicamente en memoria.
-// No se guarda en localStorage ni sessionStorage.
-
-let googleToken = null;
-
-let sessionVersion = 0;
-
-
-/* =========================================
-   MENSAJES DE ESTADO
-========================================= */
-
-function statusMessage(message, type = "") {
-
-  const element =
-    document.getElementById("status");
-
-  element.textContent = message;
-
-  element.className =
-    "status " + type;
-
-}
-
-
-/* =========================================
-   COMUNICACIÓN CON LA API
-========================================= */
-
-async function api(accion, datos = {}) {
-
-  if (!googleToken) {
-
-    throw new Error(
-      "Debes iniciar sesión."
-    );
-
-  }
-
-  const current = sessionVersion;
-
-  const response = await fetch(
-
-    CONFIG.API_URL,
-
-    {
-
-      method: "POST",
-
-      headers: {
-
-        "Content-Type":
-          "application/json",
-
-        "Authorization":
-          "Bearer " + googleToken
-
-      },
-
-      body: JSON.stringify({
-
-        accion,
-
-        datos
-
-      })
-
-    }
-
-  );
-
-  let result;
-
-  try {
-
-    result = await response.json();
-
-  } catch {
-
-    throw new Error(
-      "El servidor devolvió una respuesta inválida."
-    );
-
-  }
-
-  if (current !== sessionVersion) {
-
-    throw new Error(
-      "La sesión ha cambiado."
-    );
-
-  }
-
-  if (!response.ok || !result.ok) {
-
-    if (
-      response.status === 401 ||
-      response.status === 403
-    ) {
-
-      logout();
-
-    }
-
-    throw new Error(
-
-      result.error ||
-      "Error de comunicación con el servidor."
-
-    );
-
-  }
-
-  return result.data;
-
-}
-
-
-/* =========================================
-   AUTENTICACIÓN CON GOOGLE
-========================================= */
-
-async function handleCredential(response) {
-
-  if (!response || !response.credential) {
-
-    statusMessage(
-      "Google no devolvió una credencial válida.",
-      "error"
-    );
-
-    return;
-
-  }
-
-  const current = ++sessionVersion;
-
-  googleToken = response.credential;
-
-  statusMessage(
-    "Verificando tu identidad y permisos...",
-    "loading"
-  );
-
-  try {
-
-    const user = await api(
-      "usuarios.me"
-    );
-
-    const clients = await api(
-      "clientes.listar"
-    );
-
-    if (current !== sessionVersion) {
-
-      return;
-
-    }
-
-    document.getElementById("userName")
-      .textContent =
-        user.nombre || "Usuario";
-
-    document.getElementById("userEmail")
-      .textContent =
-        user.email || "";
-
-    document.getElementById("userRole")
-      .textContent =
-        user.rol || "";
-
-    document.getElementById("clientCount")
-      .textContent =
-        Array.isArray(clients)
-          ? clients.length
-          : "No disponible";
-
-    document.getElementById("profile")
-      .hidden = false;
-
-    document.getElementById("loginSection")
-      .hidden = true;
-
-    statusMessage(
-
-      "Acceso autorizado. Bienvenido a Automation Hub.",
-
-      "success"
-
-    );
-
-  } catch (error) {
-
-    if (
-      current !== sessionVersion &&
-      googleToken
-    ) {
-
-      return;
-
-    }
-
-    logout();
-
-    statusMessage(
-      error.message,
-      "error"
-    );
-
-  }
-
-}
-
-
-/* =========================================
-   PRUEBA DEL BACKEND
-========================================= */
-
-async function testBackend() {
-
-  const current = sessionVersion;
-
-  const button =
-    document.getElementById("testButton");
-
-  button.disabled = true;
-
-  button.textContent =
-    "Comprobando conexión...";
-
-  statusMessage(
-
-    "Verificando comunicación con Apps Script...",
-
-    "loading"
-
-  );
-
-  try {
-
-    const result = await api(
-      "health"
-    );
-
-    if (current !== sessionVersion) {
-
-      return;
-
-    }
-
-    const app =
-      result.app || "Automation Hub";
-
-    const version =
-      result.version ||
-      result.gateway ||
-      "1.0";
-
-    statusMessage(
-
-      app +
-      " · API " +
-      version +
-      " · Conexión exitosa",
-
-      "success"
-
-    );
-
-  } catch (error) {
-
-    if (
-      current === sessionVersion ||
-      !googleToken
-    ) {
-
-      statusMessage(
-        error.message,
-        "error"
-      );
-
-    }
-
-  } finally {
-
-    button.disabled = false;
-
-    button.textContent =
-      "Probar conexión con el backend";
-
-  }
-
-}
-
-
-/* =========================================
-   CERRAR SESIÓN
-========================================= */
-
-function logout() {
-
-  sessionVersion++;
-
-  googleToken = null;
-
-  document.getElementById("profile")
-    .hidden = true;
-
-  document.getElementById("loginSection")
-    .hidden = false;
-
-  [
-
-    "userName",
-
-    "userEmail",
-
-    "userRole",
-
-    "clientCount"
-
-  ].forEach(id => {
-
-    document.getElementById(id)
-      .textContent = "";
-
-  });
-
-  if (window.google?.accounts?.id) {
-
-    google.accounts.id.disableAutoSelect();
-
-  }
-
-  statusMessage(
-
-    "Inicia sesión con tu cuenta de Google."
-
-  );
-
-}
-
-
-/* =========================================
-   INICIALIZAR GOOGLE IDENTITY SERVICES
-========================================= */
-
-function initializeGoogle() {
-
-if (
-  !CONFIG.GOOGLE_CLIENT_ID ||
-  !CONFIG.GOOGLE_CLIENT_ID.trim().endsWith(".apps.googleusercontent.com")
-) {
-
-  statusMessage(
-    "El Client ID de Google no tiene un formato válido.",
-    "error"
-  );
-
-  return;
-
-}
-
-  if (!window.google?.accounts?.id) {
-
-    statusMessage(
-
-      "No se pudo cargar el inicio de sesión de Google. Recarga la página.",
-
-      "error"
-
-    );
-
-    return;
-
-  }
-
-  google.accounts.id.initialize({
-
-    client_id:
-      CONFIG.GOOGLE_CLIENT_ID,
-
-    callback:
-      handleCredential,
-
-    auto_select:
-      false
-
-  });
-
-  google.accounts.id.renderButton(
-
-    document.getElementById("googleButton"),
-
-    {
-
-      theme: "outline",
-
-      size: "large",
-
-      text: "signin_with",
-
-      shape: "rectangular",
-
-      locale: "es",
-
-      width: Math.min(
-
-        360,
-
-        document.getElementById("googleButton")
-          .clientWidth
-
-      )
-
-    }
-
-  );
-
-}
-
-
-/* =========================================
-   INICIO DE LA APLICACIÓN
-========================================= */
-
-window.addEventListener("load", () => {
-
-  document.getElementById("testButton")
-    .addEventListener(
-      "click",
-      testBackend
-    );
-
-  document.getElementById("logoutButton")
-    .addEventListener(
-      "click",
-      logout
-    );
-
-  initializeGoogle();
-
-});
-
-</script>
+  </div>
 
 </body>
 
