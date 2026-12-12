@@ -3,9 +3,10 @@
  * AUTOMATION HUB
  * LANZAMIENTOS.JS
  *
- * Etapa 3C.1
+ * Etapa 3D
  * Optimización de rendimiento
- * Compatible con Backend V4
+ * Compatible con Backend V5
+ * Integración con módulo de Campañas
  */
 
 
@@ -1958,6 +1959,28 @@ async function guardarLanzamiento(
     );
 
 
+    /* =====================================
+       INVALIDAR CACHÉ DE CAMPAÑAS
+       INTEGRACIÓN BACKEND V5
+    ===================================== */
+
+    if (typeof camInvalidarCache === "function") {
+
+      camInvalidarCache(cliente);
+
+      console.debug(
+
+        "[Automation Hub Lanzamientos]",
+
+        "Caché de Campañas invalidada",
+
+        cliente
+
+      );
+
+    }
+
+
     /* ACTUALIZAR MÉTRICAS */
 
     if (!id) {
@@ -2108,5 +2131,6 @@ async function guardarLanzamiento(
 /* =========================================
    FIN DE LANZAMIENTOS.JS
    AUTOMATION HUB
-   ETAPA 3C.1
+   ETAPA 3D
+   BACKEND V5
 ========================================= */
