@@ -3,10 +3,11 @@
    AUTOMATION HUB
    STYLES.CSS
 
-   Etapa 3C.1
-   Optimización de rendimiento visual
+   Etapa 3D
+   Compatible con Backend V5
 
-   Dashboard, Clientes y Lanzamientos
+   Dashboard, Clientes, Lanzamientos
+   y Campañas
 ========================================= */
 
 
@@ -32,6 +33,7 @@
 
   --success: #166534;
   --danger: #b91c1c;
+  --warning: #92400e;
 
   --radius: 12px;
 
@@ -413,6 +415,8 @@ h2 {
 
   font-size: 17px;
 
+  flex-shrink: 0;
+
 }
 
 .sidebar-footer {
@@ -599,6 +603,45 @@ h2 {
 
 }
 
+
+/* BOTONES DE ACCIONES */
+
+.button.danger {
+
+  background: #fff;
+
+  border-color: #fecaca;
+
+  color: var(--danger);
+
+}
+
+.button.danger:hover:not(:disabled) {
+
+  background: #fef2f2;
+
+  border-color: #fca5a5;
+
+}
+
+.button.success {
+
+  background: #fff;
+
+  border-color: #bbf7d0;
+
+  color: var(--success);
+
+}
+
+.button.success:hover:not(:disabled) {
+
+  background: #f0fdf4;
+
+  border-color: #86efac;
+
+}
+
 .logout {
 
   color: #cbd5e1;
@@ -773,7 +816,6 @@ h2 {
 
 /* =========================================
    INDICADORES DE CARGA
-   ETAPA 3C.1
 ========================================= */
 
 .loading-state {
@@ -837,9 +879,12 @@ h2 {
 
 /* =========================================
    SINCRONIZACIÓN
+   LANZAMIENTOS Y CAMPAÑAS
 ========================================= */
 
-.launch-sync-status {
+.launch-sync-status,
+.campaign-sync-status,
+#campaignSyncStatus {
 
   display: flex;
 
@@ -857,13 +902,17 @@ h2 {
 
 }
 
-.launch-sync-status:empty {
+.launch-sync-status:empty,
+.campaign-sync-status:empty,
+#campaignSyncStatus:empty {
 
   display: none;
 
 }
 
-.launch-sync-status:not(:empty)::before {
+.launch-sync-status:not(:empty)::before,
+.campaign-sync-status:not(:empty)::before,
+#campaignSyncStatus:not(:empty)::before {
 
   content: "";
 
@@ -1012,6 +1061,7 @@ tbody tr:last-child td {
 
 /* =========================================
    ESTADOS
+   SISTEMA GLOBAL
 ========================================= */
 
 .state {
@@ -1032,13 +1082,62 @@ tbody tr:last-child td {
 
   white-space: nowrap;
 
+  text-transform: capitalize;
+
 }
+
+
+/* ACTIVO */
 
 .state.active {
 
   color: var(--success);
 
   background: #dcfce7;
+
+}
+
+
+/* BORRADOR */
+
+.state.draft {
+
+  color: #1d4ed8;
+
+  background: #dbeafe;
+
+}
+
+
+/* PAUSADO */
+
+.state.paused {
+
+  color: #92400e;
+
+  background: #fef3c7;
+
+}
+
+
+/* INACTIVO */
+
+.state.inactive {
+
+  color: #991b1b;
+
+  background: #fee2e2;
+
+}
+
+
+/* ARCHIVADO */
+
+.state.archived {
+
+  color: #475569;
+
+  background: #e2e8f0;
 
 }
 
@@ -1197,10 +1296,11 @@ dialog::backdrop {
 
 
 /* =========================================
-   MÓDULO DE LANZAMIENTOS
+   FORMULARIOS DE LANZAMIENTOS Y CAMPAÑAS
 ========================================= */
 
-.launch-dialog {
+.launch-dialog,
+.campaign-dialog {
 
   width: min(680px, calc(100% - 32px));
 
@@ -1212,7 +1312,8 @@ dialog::backdrop {
 
 }
 
-.launch-form-grid {
+.launch-form-grid,
+.campaign-form-grid {
 
   display: grid;
 
@@ -1222,7 +1323,8 @@ dialog::backdrop {
 
 }
 
-.launch-description {
+.launch-description,
+.campaign-description {
 
   font-size: 12px;
 
@@ -1238,7 +1340,8 @@ dialog::backdrop {
 
 }
 
-.launch-dialog input[readonly] {
+.launch-dialog input[readonly],
+.campaign-dialog input[readonly] {
 
   background: #f8fafc;
 
@@ -1246,7 +1349,8 @@ dialog::backdrop {
 
 }
 
-.launch-dialog .modal-header {
+.launch-dialog .modal-header,
+.campaign-dialog .modal-header {
 
   position: sticky;
 
@@ -1258,7 +1362,8 @@ dialog::backdrop {
 
 }
 
-.launch-dialog .modal-footer {
+.launch-dialog .modal-footer,
+.campaign-dialog .modal-footer {
 
   position: sticky;
 
@@ -1269,6 +1374,11 @@ dialog::backdrop {
   z-index: 2;
 
 }
+
+
+/* =========================================
+   MÓDULO DE LANZAMIENTOS
+========================================= */
 
 #launchClient {
 
@@ -1287,7 +1397,7 @@ dialog::backdrop {
 
 #launchTable table {
 
-  min-width: 680px;
+  min-width: 800px;
 
 }
 
@@ -1303,6 +1413,19 @@ dialog::backdrop {
 
 }
 
+
+/* EVITAR DIVISIÓN EXCESIVA DEL TIPO */
+
+#launchTable td:nth-child(2) {
+
+  min-width: 160px;
+
+  overflow-wrap: normal;
+
+  word-break: normal;
+
+}
+
 #launchTable td:nth-child(3),
 #launchTable td:nth-child(4) {
 
@@ -1315,6 +1438,165 @@ dialog::backdrop {
 #launchTable td:last-child {
 
   white-space: nowrap;
+
+}
+
+
+/* =========================================
+   MÓDULO DE CAMPAÑAS
+   ETAPA 3D
+========================================= */
+
+
+/* FILTROS */
+
+#campaignClient {
+
+  min-width: 180px;
+
+  max-width: 100%;
+
+}
+
+#campaignClient:disabled {
+
+  opacity: 1;
+
+  background: #f8fafc;
+
+  color: var(--muted);
+
+}
+
+#campaignLaunchFilter {
+
+  min-width: 180px;
+
+  max-width: 100%;
+
+}
+
+#campaignStateFilter {
+
+  min-width: 140px;
+
+  max-width: 100%;
+
+}
+
+#campaignSearch {
+
+  min-width: 180px;
+
+}
+
+#refreshCampaigns {
+
+  flex-shrink: 0;
+
+}
+
+
+/* TABLA */
+
+#campaignTable table {
+
+  min-width: 850px;
+
+}
+
+#campaignTable td {
+
+  vertical-align: middle;
+
+}
+
+#campaignTable td:first-child {
+
+  min-width: 200px;
+
+}
+
+#campaignTable td:nth-child(2) {
+
+  min-width: 160px;
+
+  overflow-wrap: normal;
+
+  word-break: normal;
+
+}
+
+#campaignTable td:nth-child(3),
+#campaignTable td:nth-child(4) {
+
+  white-space: nowrap;
+
+  font-variant-numeric: tabular-nums;
+
+}
+
+#campaignTable td:nth-child(5) {
+
+  white-space: nowrap;
+
+}
+
+#campaignTable td:last-child {
+
+  min-width: 170px;
+
+}
+
+
+/* ACCIONES DE CAMPAÑAS */
+
+.campaign-actions {
+
+  display: flex;
+
+  align-items: center;
+
+  flex-wrap: wrap;
+
+  gap: 8px;
+
+}
+
+.campaign-actions .button {
+
+  white-space: nowrap;
+
+  flex-shrink: 0;
+
+}
+
+.campaign-actions .button:disabled {
+
+  opacity: .55;
+
+  cursor: not-allowed;
+
+}
+
+
+/* FORMULARIO DE CAMPAÑAS */
+
+.campaign-dialog .field select {
+
+  min-height: 42px;
+
+}
+
+.campaign-dialog .field textarea {
+
+  min-height: 90px;
+
+}
+
+.campaign-dialog .status {
+
+  margin-top: 8px;
 
 }
 
@@ -1426,7 +1708,8 @@ dialog::backdrop {
 
 @media (max-width: 600px) {
 
-  .launch-form-grid {
+  .launch-form-grid,
+  .campaign-form-grid {
 
     grid-template-columns: 1fr;
 
@@ -1437,21 +1720,29 @@ dialog::backdrop {
   #launchClient,
   #launchTypeFilter,
   #launchStateFilter,
-  #launchSearch {
+  #launchSearch,
+  #campaignClient,
+  #campaignLaunchFilter,
+  #campaignStateFilter,
+  #campaignSearch {
 
     width: 100%;
 
     min-width: 0;
 
+    flex: 1 1 100%;
+
   }
 
-  #refreshLaunches {
+  #refreshLaunches,
+  #refreshCampaigns {
 
     width: 100%;
 
   }
 
-  .launch-dialog {
+  .launch-dialog,
+  .campaign-dialog {
 
     max-height: calc(100vh - 24px);
 
@@ -1478,6 +1769,12 @@ dialog::backdrop {
     bottom: 16px;
 
     max-width: calc(100% - 32px);
+
+  }
+
+  .campaign-actions {
+
+    gap: 6px;
 
   }
 
@@ -1527,5 +1824,6 @@ dialog::backdrop {
    FIN DE STYLES.CSS
 
    AUTOMATION HUB
-   ETAPA 3C.1
+   ETAPA 3D
+   BACKEND V5
 ========================================= */
