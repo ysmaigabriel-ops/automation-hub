@@ -2,21 +2,41 @@
 /**
  * AUTOMATION HUB
  * APP.JS
- * Panel administrativo
- * Módulos: Dashboard, Clientes y Lanzamientos
+ *
+ * Etapa 3C.1
+ * Optimización de rendimiento
+ * Compatible con Backend V4
+ *
+ * Módulos:
+ * Dashboard, Clientes y Lanzamientos
  */
+
+
+/* =========================================
+   ESTADO GLOBAL
+========================================= */
 
 const APP = {
 
   user: null,
   workspaces: [],
   workspaceId: "",
+  workspace: null,
+
   summary: null,
   clients: [],
+  launchTypes: [],
+
   page: "dashboard",
   editingClient: null,
+
   requestId: 0,
-  saving: false
+  workspaceGeneration: 0,
+
+  saving: false,
+  loading: false,
+
+  loadedAt: 0
 
 };
 
@@ -48,20 +68,70 @@ const PAGES = {
 function escapeHTML(value) {
 
   return String(value ?? "").replace(
-
     /[&<>"']/g,
-
     c => ({
-
       "&": "&amp;",
       "<": "&lt;",
       ">": "&gt;",
       '"': "&quot;",
       "'": "&#39;"
-
     })[c]
+  );
+
+}
+
+
+function appContext() {
+
+  return {
+
+    session: sessionVersion,
+    workspace: APP.workspaceId,
+    generation: APP.workspaceGeneration
+
+  };
+
+}
+
+
+function appContextValid(context) {
+
+  return (
+
+    context.session === sessionVersion &&
+
+    context.workspace === APP.workspaceId &&
+
+    context.generation === APP.workspaceGeneration
 
   );
+
+}
+
+
+/* =========================================
+   MEMORIA DEL WORKSPACE
+========================================= */
+
+function clearWorkspaceMemory() {
+
+  APP.workspaceGeneration++;
+
+  APP.workspace = null;
+
+  APP.summary = null;
+
+  APP.clients = [];
+
+  APP.launchTypes = [];
+
+  APP.loadedAt = 0;
+
+  APP.loading = false;
+
+  apiClearPending();
+
+  resetLaunchModule();
 
 }
 
@@ -75,6 +145,8 @@ function resetLaunchModule() {
   LAN.registros = [];
 
   LAN.cliente = "";
+
+  LAN.saving = false;
 
   const dialog = $("launchDialog");
 
@@ -93,19 +165,15 @@ function resetLaunchModule() {
 
 function resetApp() {
 
-  resetLaunchModule();
-
   APP.requestId++;
+
+  clearWorkspaceMemory();
 
   APP.user = null;
 
   APP.workspaces = [];
 
   APP.workspaceId = "";
-
-  APP.summary = null;
-
-  APP.clients = [];
 
   APP.editingClient = null;
 
@@ -124,6 +192,8 @@ function resetApp() {
   $("clientFormStatus").hidden = true;
 
   $("saveClientButton").disabled = false;
+
+  $("cancelClientButton").disabled = false;
 
   $("saveClientButton").textContent =
     "Guardar cliente";
@@ -183,6 +253,38 @@ function notify(message, error = false) {
 
 
 /* =========================================
+   ESTADO DE CONEXIÓN
+========================================= */
+
+function setConnection(state) {
+
+  const element = $("connectionStatus");
+
+  const labels = {
+
+    loading: "● Conectando",
+
+    online: "● Conectado",
+
+    offline: "● Error de conexión"
+
+  };
+
+  element.textContent =
+    labels[state] || labels.loading;
+
+  element.classList.toggle(
+
+    "offline",
+
+    state === "offline"
+
+  );
+
+}
+
+
+/* =========================================
    PERMISOS
 ========================================= */
 
@@ -210,15 +312,22 @@ function canManageClients() {
 async function startApp(user, workspaces) {
 
   if (
+
     !Array.isArray(workspaces) ||
+
     !workspaces.length
+
   ) {
 
     throw new Error(
+
       "No tienes espacios de trabajo disponibles."
+
     );
 
   }
+
+  clearWorkspaceMemory();
 
   APP.user = user;
 
@@ -234,12 +343,16 @@ async function startApp(user, workspaces) {
   if (!preferred.id_workspace) {
 
     throw new Error(
+
       "El workspace no tiene un identificador válido."
+
     );
 
   }
 
   APP.workspaceId = preferred.id_workspace;
+
+  APP.page = "dashboard";
 
   $("workspaceSelect").replaceChildren();
 
@@ -263,7 +376,10 @@ async function startApp(user, workspaces) {
     user.nombre || "Usuario";
 
   $("userAvatar").textContent =
-    (user.nombre || "U").charAt(0).toUpperCase();
+
+    (user.nombre || "U")
+      .charAt(0)
+      .toUpperCase();
 
   $("loginScreen").hidden = true;
 
@@ -275,50 +391,74 @@ async function startApp(user, workspaces) {
 
 
 /* =========================================
-   CARGAR WORKSPACE
+   CARGA UNIFICADA DEL WORKSPACE
+   BACKEND V4
 ========================================= */
 
 async function loadWorkspace() {
 
+  if (!APP.workspaceId) {
+
+    return;
+
+  }
+
   const request = ++APP.requestId;
 
-  const session = sessionVersion;
+  const context = appContext();
 
-  const workspace = APP.workspaceId;
+  const inicio = performance.now();
 
   LAN.request++;
+
+  APP.loading = true;
 
   APP.summary = null;
 
   APP.clients = [];
 
+  APP.launchTypes = [];
+
+  APP.workspace = null;
+
+  APP.loadedAt = 0;
+
+  LAN.tipos = [];
+
+  LAN.registros = [];
+
+  $("userRole").textContent = "";
+
   $("pageContent").innerHTML = `
 
     <div class="panel">
 
-      Cargando espacio de trabajo...
+      <div class="loading-state">
+
+        <div class="loading-spinner"></div>
+
+        <p>Cargando espacio de trabajo...</p>
+
+      </div>
 
     </div>
 
   `;
 
-  $("connectionStatus").textContent =
-    "● Conectando";
+  setConnection("loading");
 
   try {
 
-    const [summary, clients] = await Promise.all([
+    /* UNA ÚNICA SOLICITUD AL BACKEND */
 
-      workspaceAPI("workspaces.resumen"),
-
-      workspaceAPI("clientes.listar")
-
-    ]);
+    const result = await apiCargarWorkspace();
 
     if (
+
       request !== APP.requestId ||
-      session !== sessionVersion ||
-      workspace !== APP.workspaceId
+
+      !appContextValid(context)
+
     ) {
 
       return;
@@ -326,59 +466,125 @@ async function loadWorkspace() {
     }
 
     if (
-      !summary ||
-      !Array.isArray(clients)
+
+      !result ||
+
+      !result.workspace ||
+
+      !result.resumen ||
+
+      !Array.isArray(result.clientes) ||
+
+      !Array.isArray(result.tipos_lanzamiento)
+
     ) {
 
       throw new Error(
+
         "Respuesta del workspace inválida."
+
       );
 
     }
 
-    APP.summary = summary;
+    if (
 
-    APP.clients = clients;
+      result.workspace.id_workspace !==
+        context.workspace
 
-    $("userRole").textContent =
+    ) {
 
-      ({
+      throw new Error(
 
-        owner: "Propietario",
+        "El workspace recibido no coincide."
 
-        admin: "Administrador",
+      );
 
-        editor: "Editor",
+    }
 
-        lector: "Lector"
 
-      })[summary.rol] || summary.rol || "";
+    /* GUARDAR INFORMACIÓN EN MEMORIA */
 
-    $("connectionStatus").textContent =
-      "● Conectado";
+    APP.workspace = result.workspace;
 
-    $("connectionStatus")
-      .classList.remove("offline");
+    APP.summary = result.resumen;
+
+    APP.clients = result.clientes;
+
+    APP.launchTypes = result.tipos_lanzamiento;
+
+    APP.loadedAt = Date.now();
+
+    APP.loading = false;
+
+
+    /* COMPATIBILIDAD CON LANZAMIENTOS */
+
+    LAN.tipos = APP.launchTypes.slice();
+
+
+    /* MOSTRAR ROL */
+
+    $("userRole").textContent = ({
+
+      owner: "Propietario",
+
+      admin: "Administrador",
+
+      editor: "Editor",
+
+      lector: "Lector"
+
+    })[APP.summary.rol] || APP.summary.rol || "";
+
+
+    /* ESTADO DE CONEXIÓN */
+
+    setConnection("online");
+
+
+    /* DIAGNÓSTICO DE RENDIMIENTO */
+
+    console.debug(
+
+      "[Automation Hub]",
+
+      "Workspace cargado",
+
+      Math.round(performance.now() - inicio) + " ms",
+
+      {
+
+        clientes: APP.clients.length,
+
+        tipos_lanzamiento: APP.launchTypes.length
+
+      }
+
+    );
+
+
+    /* RENDERIZAR MÓDULO ACTUAL */
 
     navigate(APP.page);
 
   } catch (error) {
 
     if (
+
       request !== APP.requestId ||
-      session !== sessionVersion ||
-      workspace !== APP.workspaceId
+
+      !appContextValid(context)
+
     ) {
 
       return;
 
     }
 
-    $("connectionStatus").textContent =
-      "● Error de conexión";
+    APP.loading = false;
 
-    $("connectionStatus")
-      .classList.add("offline");
+    setConnection("offline");
 
     $("pageContent").innerHTML = `
 
@@ -409,6 +615,91 @@ async function loadWorkspace() {
 
 
 /* =========================================
+   ACTUALIZACIÓN LOCAL DE MÉTRICAS
+========================================= */
+
+function updateSummaryMetric(key, delta) {
+
+  if (!APP.summary) {
+
+    return;
+
+  }
+
+  const current = Number(APP.summary[key]);
+
+  if (!Number.isFinite(current)) {
+
+    return;
+
+  }
+
+  APP.summary[key] = Math.max(
+
+    0,
+
+    current + delta
+
+  );
+
+}
+
+
+/* =========================================
+   ACTUALIZAR CLIENTE EN MEMORIA
+========================================= */
+
+function upsertClientMemory(client) {
+
+  if (
+
+    !client ||
+
+    !client.id_cliente ||
+
+    client.id_workspace !== APP.workspaceId
+
+  ) {
+
+    return false;
+
+  }
+
+  const index = APP.clients.findIndex(
+
+    c => c.id_cliente === client.id_cliente
+
+  );
+
+  if (index >= 0) {
+
+    APP.clients[index] = {
+
+      ...APP.clients[index],
+
+      ...client
+
+    };
+
+  } else {
+
+    APP.clients.push(client);
+
+  }
+
+  if (APP.summary) {
+
+    APP.summary.clientes =
+      APP.clients.length;
+
+  }
+
+  return true;
+
+}
+
+
+/* =========================================
    NAVEGACIÓN
 ========================================= */
 
@@ -420,15 +711,14 @@ function navigate(page) {
 
   }
 
-  if (
-    APP.saving ||
-    LAN.saving
-  ) {
+  if (APP.saving || LAN.saving) {
 
     if (page !== APP.page) {
 
       notify(
+
         "Espera a que termine el guardado."
+
       );
 
       return;
@@ -471,7 +761,7 @@ function navigate(page) {
 
   $("sidebar").classList.remove("open");
 
-  if (!APP.summary) {
+  if (APP.loading || !APP.summary) {
 
     return;
 
@@ -485,20 +775,17 @@ function navigate(page) {
 
       break;
 
-
     case "clientes":
 
       renderClients();
 
       break;
 
-
     case "lanzamientos":
 
       renderLanzamientos();
 
       break;
-
 
     default:
 
@@ -552,6 +839,12 @@ function renderDashboard() {
 
   const s = APP.summary;
 
+  if (!s) {
+
+    return;
+
+  }
+
   $("pageContent").innerHTML = `
 
     <div class="page-heading">
@@ -560,7 +853,7 @@ function renderDashboard() {
 
         <h1>
 
-          Hola, ${escapeHTML(APP.user.nombre)}
+          Hola, ${escapeHTML(APP.user?.nombre)}
 
         </h1>
 
@@ -694,7 +987,19 @@ function renderDashboard() {
 
     <div class="panel">
 
-      <h2>Estado del espacio de trabajo</h2>
+      <div class="panel-heading">
+
+        <h2>Estado del espacio de trabajo</h2>
+
+        <button
+          class="button secondary small"
+          id="refreshDashboard">
+
+          Actualizar
+
+        </button>
+
+      </div>
 
       <p>
 
@@ -714,6 +1019,23 @@ function renderDashboard() {
 
       <p class="muted">
 
+        Última sincronización:
+
+        ${escapeHTML(
+
+          APP.loadedAt
+
+            ? new Date(APP.loadedAt)
+                .toLocaleString("es-MX")
+
+            : "—"
+
+        )}
+
+      </p>
+
+      <p class="muted">
+
         Información obtenida de Google Sheets.
 
       </p>
@@ -721,6 +1043,9 @@ function renderDashboard() {
     </div>
 
   `;
+
+
+  /* EVENTOS */
 
   if ($("dashboardNewClient")) {
 
@@ -737,6 +1062,12 @@ function renderDashboard() {
 
   $("viewClients").onclick =
     () => navigate("clientes");
+
+  $("refreshDashboard").onclick =
+    () => loadWorkspace();
+
+
+  /* CLIENTES RECIENTES */
 
   if (!APP.clients.length) {
 
@@ -759,86 +1090,86 @@ function renderDashboard() {
 
     `;
 
-  } else {
+    return;
 
-    $("dashboardClients").innerHTML = `
+  }
 
-      <div class="table-wrap">
+  $("dashboardClients").innerHTML = `
 
-        <table>
+    <div class="table-wrap">
 
-          <thead>
+      <table>
+
+        <thead>
+
+          <tr>
+
+            <th>Cliente</th>
+
+            <th>Estado</th>
+
+            <th>Acciones</th>
+
+          </tr>
+
+        </thead>
+
+        <tbody>
+
+          ${APP.clients.slice(0, 5).map(c => `
 
             <tr>
 
-              <th>Cliente</th>
+              <td class="client-name">
 
-              <th>Estado</th>
+                ${escapeHTML(c.nombre)}
 
-              <th>Acciones</th>
+              </td>
+
+              <td>
+
+                ${stateBadge(c.estado)}
+
+              </td>
+
+              <td>
+
+                <button
+                  class="button secondary small"
+                  data-dashboard-launches="${escapeHTML(c.id_cliente)}">
+
+                  Ver lanzamientos
+
+                </button>
+
+              </td>
 
             </tr>
 
-          </thead>
+          `).join("")}
 
-          <tbody>
+        </tbody>
 
-            ${APP.clients.slice(0, 5).map(c => `
+      </table>
 
-              <tr>
+    </div>
 
-                <td class="client-name">
+  `;
 
-                  ${escapeHTML(c.nombre)}
+  $("dashboardClients")
+    .querySelectorAll("[data-dashboard-launches]")
+    .forEach(button => {
 
-                </td>
+      button.onclick = () => {
 
-                <td>
+        LAN.cliente =
+          button.dataset.dashboardLaunches;
 
-                  ${stateBadge(c.estado)}
+        navigate("lanzamientos");
 
-                </td>
+      };
 
-                <td>
-
-                  <button
-                    class="button secondary small"
-                    data-dashboard-launches="${escapeHTML(c.id_cliente)}">
-
-                    Ver lanzamientos
-
-                  </button>
-
-                </td>
-
-              </tr>
-
-            `).join("")}
-
-          </tbody>
-
-        </table>
-
-      </div>
-
-    `;
-
-    $("dashboardClients")
-      .querySelectorAll("[data-dashboard-launches]")
-      .forEach(button => {
-
-        button.onclick = () => {
-
-          LAN.cliente =
-            button.dataset.dashboardLaunches;
-
-          navigate("lanzamientos");
-
-        };
-
-      });
-
-  }
+    });
 
 }
 
@@ -905,15 +1236,10 @@ function renderClients() {
       <div class="toolbar">
 
         <input
-
           id="clientSearch"
-
           class="search"
-
           type="search"
-
           placeholder="Buscar cliente..."
-
         >
 
         <select id="clientFilter">
@@ -968,7 +1294,7 @@ function renderClients() {
     renderClientTable;
 
   $("refreshClients").onclick =
-    loadWorkspace;
+    () => loadWorkspace();
 
   renderClientTable();
 
@@ -977,9 +1303,24 @@ function renderClients() {
 
 /* =========================================
    TABLA DE CLIENTES
+   FILTROS LOCALES
 ========================================= */
 
 function renderClientTable() {
+
+  if (
+
+    !$("clientSearch") ||
+
+    !$("clientFilter") ||
+
+    !$("clientTable")
+
+  ) {
+
+    return;
+
+  }
 
   const search = $("clientSearch")
     .value.trim().toLowerCase();
@@ -1082,12 +1423,8 @@ function renderClientTable() {
                 ">
 
                   <button
-
                     class="button secondary small"
-
-                    data-client-launches="${escapeHTML(c.id_cliente)}"
-
-                  >
+                    data-client-launches="${escapeHTML(c.id_cliente)}">
 
                     Lanzamientos
 
@@ -1096,12 +1433,8 @@ function renderClientTable() {
                   ${canManageClients() ? `
 
                     <button
-
                       class="button secondary small"
-
-                      data-edit="${escapeHTML(c.id_cliente)}"
-
-                    >
+                      data-edit="${escapeHTML(c.id_cliente)}">
 
                       Editar
 
@@ -1161,7 +1494,15 @@ function renderClientTable() {
 
 function openClient(id = null) {
 
-  if (APP.saving || LAN.saving) {
+  if (
+
+    APP.loading ||
+
+    APP.saving ||
+
+    LAN.saving
+
+  ) {
 
     return;
 
@@ -1224,6 +1565,7 @@ function openClient(id = null) {
 
 /* =========================================
    GUARDAR CLIENTE
+   SIN RECARGA GENERAL
 ========================================= */
 
 async function saveClient(event) {
@@ -1231,18 +1573,22 @@ async function saveClient(event) {
   event.preventDefault();
 
   if (
+
+    APP.loading ||
+
     APP.saving ||
+
     LAN.saving ||
+
     !canManageClients()
+
   ) {
 
     return;
 
   }
 
-  const current = sessionVersion;
-
-  const workspace = APP.workspaceId;
+  const context = appContext();
 
   const editing = APP.editingClient;
 
@@ -1272,8 +1618,11 @@ async function saveClient(event) {
   }
 
   if (
+
     data.logo_url &&
+
     !/^https:\/\//i.test(data.logo_url)
+
   ) {
 
     $("clientFormStatus").textContent =
@@ -1304,7 +1653,7 @@ async function saveClient(event) {
 
   try {
 
-    await workspaceAPI(
+    const result = await workspaceAPI(
 
       editing
 
@@ -1316,16 +1665,30 @@ async function saveClient(event) {
 
     );
 
-    if (
-      current !== sessionVersion ||
-      workspace !== APP.workspaceId
-    ) {
+    if (!appContextValid(context)) {
 
       return;
 
     }
 
+
+    /* ACTUALIZAR MEMORIA */
+
+    const client = result?.cliente || result;
+
+    const updated = upsertClientMemory(client);
+
+
+    /* CERRAR FORMULARIO */
+
     $("clientDialog").close();
+
+    APP.editingClient = null;
+
+    APP.page = "clientes";
+
+
+    /* NOTIFICACIÓN */
 
     notify(
 
@@ -1337,16 +1700,46 @@ async function saveClient(event) {
 
     );
 
-    APP.page = "clientes";
 
-    await loadWorkspace();
+    /* ACTUALIZAR INTERFAZ */
+
+    if (updated) {
+
+      if ($("clientTable")) {
+
+        renderClientTable();
+
+      } else {
+
+        navigate("clientes");
+
+      }
+
+      console.debug(
+
+        "[Automation Hub]",
+
+        "Cliente actualizado en memoria",
+
+        "Sin recarga del workspace"
+
+      );
+
+    } else {
+
+      /*
+       * Respaldo de seguridad:
+       * si el backend no devuelve el registro
+       * completo, sincronizar desde Google Sheets.
+       */
+
+      await loadWorkspace();
+
+    }
 
   } catch (error) {
 
-    if (
-      current !== sessionVersion ||
-      workspace !== APP.workspaceId
-    ) {
+    if (!appContextValid(context)) {
 
       return;
 
@@ -1359,7 +1752,7 @@ async function saveClient(event) {
 
   } finally {
 
-    if (current === sessionVersion) {
+    if (appContextValid(context)) {
 
       APP.saving = false;
 
@@ -1433,10 +1826,13 @@ function renderPending(page) {
 
 
 /* =========================================
-   INICIALIZACIÓN DE LA APLICACIÓN
+   INICIALIZACIÓN
 ========================================= */
 
 window.addEventListener("load", () => {
+
+
+  /* NAVEGACIÓN */
 
   document.querySelectorAll("[data-page]")
     .forEach(button => {
@@ -1469,7 +1865,38 @@ window.addEventListener("load", () => {
         APP.workspaceId;
 
       notify(
+
         "Espera a que termine el guardado."
+
+      );
+
+      return;
+
+    }
+
+    const nextWorkspace = event.target.value;
+
+    if (nextWorkspace === APP.workspaceId) {
+
+      return;
+
+    }
+
+    if (!APP.workspaces.some(
+
+      w => w.id_workspace === nextWorkspace
+
+    )) {
+
+      event.target.value =
+        APP.workspaceId;
+
+      notify(
+
+        "Espacio de trabajo no autorizado.",
+
+        true
+
       );
 
       return;
@@ -1482,10 +1909,11 @@ window.addEventListener("load", () => {
 
     }
 
-    resetLaunchModule();
+    APP.requestId++;
 
-    APP.workspaceId =
-      event.target.value;
+    clearWorkspaceMemory();
+
+    APP.workspaceId = nextWorkspace;
 
     APP.page = "dashboard";
 
@@ -1558,3 +1986,10 @@ window.addEventListener("load", () => {
   initializeGoogle();
 
 });
+
+
+/* =========================================
+   FIN DE APP.JS
+   AUTOMATION HUB
+   ETAPA 3C.1
+========================================= */
