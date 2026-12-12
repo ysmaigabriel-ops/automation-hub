@@ -1,35 +1,240 @@
 
+/**
+ * AUTOMATION HUB
+ * API CLIENT
+ *
+ * Etapa 3C.1
+ * Optimización de rendimiento
+ * Compatible con Backend V4
+ */
+
+
+/* =========================================
+   SESIÓN
+========================================= */
+
 let googleToken = null;
+
 let sessionVersion = 0;
 
-async function api(accion, datos = {}) {
+
+/* =========================================
+   SOLICITUDES EN CURSO
+========================================= */
+
+const API_PENDING = new Map();
+
+
+/* =========================================
+   OPERACIONES DE SOLO LECTURA
+========================================= */
+
+const API_READ_ACTIONS = new Set([
+
+  "usuarios.me",
+
+  "workspaces.listar",
+
+  "workspaces.obtener",
+
+  "workspaces.resumen",
+
+  "workspaces.cargar",
+
+  "workspaces.miembros",
+
+  "clientes.listar",
+
+  "tipos_lanzamiento.listar",
+
+  "lanzamientos.listar",
+
+  "lanzamientos.obtener",
+
+  "campanas.listar",
+
+  "automatizaciones.listar",
+
+  "automatizaciones.obtener",
+
+  "publicaciones.listar",
+
+  "versiones.listar",
+
+  "versiones.obtener"
+
+]);
+
+
+/* =========================================
+   NORMALIZAR PARÁMETROS
+========================================= */
+
+function apiNormalizar(valor) {
+
+  if (Array.isArray(valor)) {
+
+    return valor.map(apiNormalizar);
+
+  }
+
+  if (
+
+    valor !== null &&
+
+    typeof valor === "object" &&
+
+    Object.getPrototypeOf(valor) === Object.prototype
+
+  ) {
+
+    return Object.fromEntries(
+
+      Object.keys(valor)
+
+        .sort()
+
+        .map(clave => [
+
+          clave,
+
+          apiNormalizar(valor[clave])
+
+        ])
+
+    );
+
+  }
+
+  return valor;
+
+}
+
+
+/* =========================================
+   IDENTIFICADOR DE SOLICITUD
+========================================= */
+
+function apiRequestKey(accion, datos) {
+
+  return JSON.stringify({
+
+    sesion: sessionVersion,
+
+    accion: accion,
+
+    datos: apiNormalizar(datos)
+
+  });
+
+}
+
+
+/* =========================================
+   LIMPIAR SOLICITUDES PENDIENTES
+========================================= */
+
+function apiClearPending() {
+
+  API_PENDING.clear();
+
+}
+
+
+/* =========================================
+   EJECUTAR SOLICITUD AL BACKEND
+========================================= */
+
+async function apiRequest(accion, datos = {}) {
 
   if (!googleToken) {
-    throw new Error("Debes iniciar sesión.");
+
+    throw new Error(
+
+      "Debes iniciar sesión."
+
+    );
+
   }
 
   const current = sessionVersion;
 
-  const response = await fetch(CONFIG.API_URL, {
+  const token = googleToken;
 
-    method: "POST",
+  const inicio = performance.now();
 
-    cache: "no-store",
+  let response;
 
-    headers: {
 
-      "Content-Type": "application/json",
+  /* ---------------------------------------
+     COMUNICACIÓN CON CLOUDFLARE
+  --------------------------------------- */
 
-      "Authorization": "Bearer " + googleToken
+  try {
 
-    },
+    response = await fetch(CONFIG.API_URL, {
 
-    body: JSON.stringify({
-      accion,
-      datos
-    })
+      method: "POST",
 
-  });
+      cache: "no-store",
+
+      headers: {
+
+        "Content-Type": "application/json",
+
+        "Authorization": "Bearer " + token
+
+      },
+
+      body: JSON.stringify({
+
+        accion,
+
+        datos
+
+      })
+
+    });
+
+  } catch (error) {
+
+    if (current !== sessionVersion) {
+
+      throw new Error(
+
+        "La sesión ha cambiado."
+
+      );
+
+    }
+
+    throw new Error(
+
+      "No se pudo conectar con el servidor."
+
+    );
+
+  }
+
+
+  /* ---------------------------------------
+     VALIDAR SESIÓN
+  --------------------------------------- */
+
+  if (current !== sessionVersion) {
+
+    throw new Error(
+
+      "La sesión ha cambiado."
+
+    );
+
+  }
+
+
+  /* ---------------------------------------
+     PROCESAR RESPUESTA
+  --------------------------------------- */
 
   let result;
 
@@ -39,34 +244,126 @@ async function api(accion, datos = {}) {
 
   } catch {
 
-    throw new Error(
-      "El servidor devolvió una respuesta inválida."
-    );
+    if (current !== sessionVersion) {
 
-  }
+      throw new Error(
 
-  if (current !== sessionVersion) {
+        "La sesión ha cambiado."
 
-    throw new Error("La sesión ha cambiado.");
+      );
 
-  }
+    }
 
-  if (!response.ok || !result.ok) {
+    if (response.status === 401) {
 
-    if (
-      response.status === 401 ||
-      result.code === "ACCESS_DENIED"
-    ) {
+      apiClearPending();
 
       logout(
+
         "Tu sesión expiró o no tienes acceso."
+
       );
 
     }
 
     throw new Error(
+
+      "El servidor devolvió una respuesta inválida."
+
+    );
+
+  }
+
+
+  /* ---------------------------------------
+     COMPROBAR SESIÓN NUEVAMENTE
+  --------------------------------------- */
+
+  if (current !== sessionVersion) {
+
+    throw new Error(
+
+      "La sesión ha cambiado."
+
+    );
+
+  }
+
+
+  /* ---------------------------------------
+     MEDIR RENDIMIENTO
+  --------------------------------------- */
+
+  const tiempo = Math.round(
+
+    performance.now() - inicio
+
+  );
+
+  console.debug(
+
+    "[Automation Hub API]",
+
+    accion,
+
+    tiempo + " ms",
+
+    "HTTP " + response.status
+
+  );
+
+
+  /* ---------------------------------------
+     VALIDAR FORMATO
+  --------------------------------------- */
+
+  if (
+
+    !result ||
+
+    typeof result !== "object"
+
+  ) {
+
+    throw new Error(
+
+      "Respuesta inválida del servidor."
+
+    );
+
+  }
+
+
+  /* ---------------------------------------
+     GESTIONAR ERRORES Y PERMISOS
+  --------------------------------------- */
+
+  if (!response.ok || !result.ok) {
+
+    if (
+
+      response.status === 401 ||
+
+      result.code === "ACCESS_DENIED"
+
+    ) {
+
+      apiClearPending();
+
+      logout(
+
+        "Tu sesión expiró o no tienes acceso."
+
+      );
+
+    }
+
+    throw new Error(
+
       result.error ||
+
       "No se pudo completar la operación."
+
     );
 
   }
@@ -76,22 +373,202 @@ async function api(accion, datos = {}) {
 }
 
 
-function workspaceAPI(accion, datos = {}) {
+/* =========================================
+   API PRINCIPAL
+========================================= */
 
-  if (!APP.workspaceId) {
+async function api(accion, datos = {}) {
+
+  if (!googleToken) {
 
     throw new Error(
-      "Selecciona un espacio de trabajo."
+
+      "Debes iniciar sesión."
+
     );
 
   }
 
-  return api(accion, {
 
-    ...datos,
+  /* ---------------------------------------
+     OPERACIONES DE ESCRITURA
 
-    id_workspace: APP.workspaceId
+     No reutilizar solicitudes de escritura.
+     Invalidar referencias a lecturas pendientes.
+  --------------------------------------- */
 
-  });
+  if (!API_READ_ACTIONS.has(accion)) {
+
+    apiClearPending();
+
+    try {
+
+      return await apiRequest(
+
+        accion,
+
+        datos
+
+      );
+
+    } finally {
+
+      apiClearPending();
+
+    }
+
+  }
+
+
+  /* ---------------------------------------
+     OPERACIONES DE LECTURA
+  --------------------------------------- */
+
+  const key = apiRequestKey(
+
+    accion,
+
+    datos
+
+  );
+
+
+  /* ---------------------------------------
+     EVITAR SOLICITUDES SIMULTÁNEAS DUPLICADAS
+  --------------------------------------- */
+
+  if (API_PENDING.has(key)) {
+
+    console.debug(
+
+      "[Automation Hub API]",
+
+      accion,
+
+      "Solicitud reutilizada"
+
+    );
+
+    return API_PENDING.get(key);
+
+  }
+
+
+  /* ---------------------------------------
+     CREAR SOLICITUD
+  --------------------------------------- */
+
+  const solicitud = apiRequest(
+
+    accion,
+
+    datos
+
+  );
+
+  API_PENDING.set(
+
+    key,
+
+    solicitud
+
+  );
+
+  try {
+
+    return await solicitud;
+
+  } finally {
+
+    if (API_PENDING.get(key) === solicitud) {
+
+      API_PENDING.delete(key);
+
+    }
+
+  }
 
 }
+
+
+/* =========================================
+   API DEL WORKSPACE ACTIVO
+========================================= */
+
+async function workspaceAPI(accion, datos = {}) {
+
+  if (!APP.workspaceId) {
+
+    throw new Error(
+
+      "Selecciona un espacio de trabajo."
+
+    );
+
+  }
+
+  const workspace = APP.workspaceId;
+
+  const current = sessionVersion;
+
+  const resultado = await api(
+
+    accion,
+
+    {
+
+      ...datos,
+
+      id_workspace: workspace
+
+    }
+
+  );
+
+
+  /* ---------------------------------------
+     EVITAR RESPUESTAS DE OTRO WORKSPACE
+  --------------------------------------- */
+
+  if (
+
+    current !== sessionVersion ||
+
+    workspace !== APP.workspaceId
+
+  ) {
+
+    throw new Error(
+
+      "El espacio de trabajo ha cambiado."
+
+    );
+
+  }
+
+  return resultado;
+
+}
+
+
+/* =========================================
+   CARGA UNIFICADA DEL WORKSPACE
+   Backend V4
+========================================= */
+
+async function apiCargarWorkspace() {
+
+  return workspaceAPI(
+
+    "workspaces.cargar"
+
+  );
+
+}
+
+
+/* =========================================
+   FIN DE API.JS
+   AUTOMATION HUB
+   ETAPA 3C.1
+========================================= */
