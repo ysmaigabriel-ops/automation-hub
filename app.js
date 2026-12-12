@@ -3,12 +3,12 @@
  * AUTOMATION HUB
  * APP.JS
  *
- * Etapa 3C.1
+ * Etapa 3D
  * Optimización de rendimiento y seguridad
- * Compatible con Backend V4
+ * Compatible con Backend V5
  *
  * Módulos:
- * Dashboard, Clientes y Lanzamientos
+ * Dashboard, Clientes, Lanzamientos y Campañas
  */
 
 
@@ -115,6 +115,28 @@ function appContextValid(context) {
 
 
 /* =========================================
+   ESTADO GLOBAL DE GUARDADO
+========================================= */
+
+function appIsSaving() {
+
+  return Boolean(
+
+    APP.saving ||
+
+    LAN.saving ||
+
+    (
+      typeof CAM !== "undefined" &&
+      CAM.saving
+    )
+
+  );
+
+}
+
+
+/* =========================================
    MEMORIA DEL WORKSPACE
 ========================================= */
 
@@ -138,12 +160,21 @@ function clearWorkspaceMemory() {
 
   resetLaunchModule();
 
+  if (
+
+    typeof resetCampaignModule === "function"
+
+  ) {
+
+    resetCampaignModule();
+
+  }
+
 }
 
 
 /* =========================================
    LIMPIEZA DEL MÓDULO DE LANZAMIENTOS
-   SEGURIDAD Y AISLAMIENTO DE CACHÉ
 ========================================= */
 
 function resetLaunchModule() {
@@ -410,12 +441,33 @@ async function startApp(user, workspaces) {
 
 /* =========================================
    CARGA UNIFICADA DEL WORKSPACE
-   BACKEND V4
+   BACKEND V5
 ========================================= */
 
 async function loadWorkspace() {
 
   if (!APP.workspaceId) {
+
+    return;
+
+  }
+
+  if (
+
+    LAN.saving ||
+
+    (
+      typeof CAM !== "undefined" &&
+      CAM.saving
+    )
+
+  ) {
+
+    notify(
+
+      "Espera a que termine el guardado."
+
+    );
 
     return;
 
@@ -427,6 +479,9 @@ async function loadWorkspace() {
 
   const inicio = performance.now();
 
+
+  /* INVALIDAR LANZAMIENTOS */
+
   LAN.request++;
 
   LAN.dialogRequest++;
@@ -436,6 +491,30 @@ async function loadWorkspace() {
   LAN.cache.clear();
 
   LAN.cacheContext = "";
+
+  const launchDialog = $("launchDialog");
+
+  if (launchDialog) {
+
+    launchDialog.remove();
+
+  }
+
+
+  /* INVALIDAR CAMPAÑAS */
+
+  if (
+
+    typeof resetCampaignModule === "function"
+
+  ) {
+
+    resetCampaignModule();
+
+  }
+
+
+  /* LIMPIAR INFORMACIÓN ANTERIOR */
 
   APP.loading = true;
 
@@ -720,6 +799,21 @@ function upsertClientMemory(client) {
 
   }
 
+
+  /* INVALIDAR CACHÉ DEL CLIENTE MODIFICADO */
+
+  lanInvalidarCache(client.id_cliente);
+
+  if (
+
+    typeof camInvalidarCache === "function"
+
+  ) {
+
+    camInvalidarCache(client.id_cliente);
+
+  }
+
   return true;
 
 }
@@ -737,7 +831,10 @@ function navigate(page) {
 
   }
 
-  if (APP.saving || LAN.saving) {
+
+  /* BLOQUEAR CAMBIOS DURANTE GUARDADO */
+
+  if (appIsSaving()) {
 
     if (page !== APP.page) {
 
@@ -751,7 +848,25 @@ function navigate(page) {
 
     }
 
+    if (
+
+      LAN.saving ||
+
+      (
+        typeof CAM !== "undefined" &&
+        CAM.saving
+      )
+
+    ) {
+
+      return;
+
+    }
+
   }
+
+
+  /* SALIR DEL MÓDULO DE LANZAMIENTOS */
 
   if (page !== "lanzamientos") {
 
@@ -770,6 +885,36 @@ function navigate(page) {
     }
 
   }
+
+
+  /* SALIR DEL MÓDULO DE CAMPAÑAS */
+
+  if (
+
+    page !== "campanas" &&
+
+    typeof CAM !== "undefined"
+
+  ) {
+
+    CAM.request++;
+
+    CAM.dialogRequest++;
+
+    CAM.loading = false;
+
+    const dialog = $("campaignDialog");
+
+    if (dialog) {
+
+      dialog.remove();
+
+    }
+
+  }
+
+
+  /* ACTUALIZAR NAVEGACIÓN */
 
   APP.page = page;
 
@@ -797,6 +942,9 @@ function navigate(page) {
 
   }
 
+
+  /* RENDERIZAR MÓDULO */
+
   switch (page) {
 
     case "dashboard":
@@ -814,6 +962,24 @@ function navigate(page) {
     case "lanzamientos":
 
       renderLanzamientos();
+
+      break;
+
+    case "campanas":
+
+      if (
+
+        typeof renderCampanas === "function"
+
+      ) {
+
+        renderCampanas();
+
+      } else {
+
+        renderPending(page);
+
+      }
 
       break;
 
@@ -989,6 +1155,14 @@ function renderDashboard() {
 
         </button>
 
+        <button
+          class="button secondary"
+          id="quickCampaigns">
+
+          ◎ Campañas
+
+        </button>
+
       </div>
 
     </div>
@@ -1090,11 +1264,21 @@ function renderDashboard() {
   $("quickLaunches").onclick =
     () => navigate("lanzamientos");
 
+  $("quickCampaigns").onclick =
+    () => navigate("campanas");
+
   $("viewClients").onclick =
     () => navigate("clientes");
 
-  $("refreshDashboard").onclick =
-    () => loadWorkspace();
+  $("refreshDashboard").onclick = () => {
+
+    if (!appIsSaving()) {
+
+      loadWorkspace();
+
+    }
+
+  };
 
 
   /* CLIENTES RECIENTES */
@@ -1192,6 +1376,8 @@ function renderDashboard() {
 
       button.onclick = () => {
 
+        if (appIsSaving()) return;
+
         LAN.cliente =
           button.dataset.dashboardLaunches;
 
@@ -1210,10 +1396,23 @@ function renderDashboard() {
 
 function stateBadge(state) {
 
+  const clases = {
+
+    activo: "active",
+
+    borrador: "draft",
+
+    pausado: "paused",
+
+    inactivo: "inactive",
+
+    archivado: "archived"
+
+  };
+
   return `
 
-    <span class="state
-      ${state === "activo" ? "active" : ""}">
+    <span class="state ${clases[state] || ""}">
 
       ${escapeHTML(state || "Sin estado")}
 
@@ -1323,8 +1522,15 @@ function renderClients() {
   $("clientFilter").onchange =
     renderClientTable;
 
-  $("refreshClients").onclick =
-    () => loadWorkspace();
+  $("refreshClients").onclick = () => {
+
+    if (!appIsSaving()) {
+
+      loadWorkspace();
+
+    }
+
+  };
 
   renderClientTable();
 
@@ -1506,6 +1712,8 @@ function renderClientTable() {
 
       button.onclick = () => {
 
+        if (appIsSaving()) return;
+
         LAN.cliente =
           button.dataset.clientLaunches;
 
@@ -1528,9 +1736,7 @@ function openClient(id = null) {
 
     APP.loading ||
 
-    APP.saving ||
-
-    LAN.saving
+    appIsSaving()
 
   ) {
 
@@ -1606,9 +1812,7 @@ async function saveClient(event) {
 
     APP.loading ||
 
-    APP.saving ||
-
-    LAN.saving ||
+    appIsSaving() ||
 
     !canManageClients()
 
@@ -1679,7 +1883,7 @@ async function saveClient(event) {
   $("cancelClientButton").disabled = true;
 
   $("saveClientButton").textContent =
-    "Guardando...";
+    "Guardando cliente...";
 
   try {
 
@@ -1889,7 +2093,7 @@ window.addEventListener("load", () => {
 
   $("workspaceSelect").onchange = event => {
 
-    if (APP.saving || LAN.saving) {
+    if (appIsSaving()) {
 
       event.target.value =
         APP.workspaceId;
@@ -2022,5 +2226,6 @@ window.addEventListener("load", () => {
    FIN DE APP.JS
 
    AUTOMATION HUB
-   ETAPA 3C.1
+   ETAPA 3D
+   BACKEND V5
 ========================================= */
