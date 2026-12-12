@@ -3,9 +3,10 @@
  * AUTOMATION HUB
  * API CLIENT
  *
- * Etapa 3C.1
+ * Etapa 3D
  * Optimización de rendimiento
- * Compatible con Backend V4
+ * Compatible con Backend V5
+ * Módulos de Lanzamientos y Campañas
  */
 
 
@@ -52,6 +53,10 @@ const API_READ_ACTIONS = new Set([
   "lanzamientos.obtener",
 
   "campanas.listar",
+
+  "campanas.cargar",
+
+  "campanas.obtener",
 
   "automatizaciones.listar",
 
@@ -553,7 +558,6 @@ async function workspaceAPI(accion, datos = {}) {
 
 /* =========================================
    CARGA UNIFICADA DEL WORKSPACE
-   Backend V4
 ========================================= */
 
 async function apiCargarWorkspace() {
@@ -570,5 +574,6 @@ async function apiCargarWorkspace() {
 /* =========================================
    FIN DE API.JS
    AUTOMATION HUB
-   ETAPA 3C.1
+   ETAPA 3D
+   BACKEND V5
 ========================================= */
