@@ -1,4 +1,10 @@
 
+/* =========================================
+   AUTOMATION HUB
+   STYLES.CSS
+   Dashboard, Clientes y Lanzamientos
+========================================= */
+
 :root {
   --navy: #192538;
   --navy-light: #293950;
@@ -33,6 +39,7 @@ body {
 
 button, input, select, textarea {
   font: inherit;
+  border-radius: 8px;
 }
 
 button {
@@ -42,10 +49,6 @@ button {
 button:disabled {
   opacity: .55;
   cursor: not-allowed;
-}
-
-button, input, select, textarea {
-  border-radius: 8px;
 }
 
 h1, h2, h3, p {
@@ -79,7 +82,9 @@ h2 {
   flex-shrink: 0;
 }
 
-/* LOGIN */
+/* =========================================
+   LOGIN
+========================================= */
 
 .login-screen {
   min-height: 100vh;
@@ -156,7 +161,9 @@ h2 {
   margin-top: 28px;
 }
 
-/* APP LAYOUT */
+/* =========================================
+   APP LAYOUT
+========================================= */
 
 .app {
   min-height: 100vh;
@@ -326,7 +333,9 @@ h2 {
   margin-bottom: 0;
 }
 
-/* COMPONENTS */
+/* =========================================
+   BOTONES
+========================================= */
 
 .button {
   border: 1px solid transparent;
@@ -370,6 +379,10 @@ h2 {
   margin-top: 12px;
 }
 
+/* =========================================
+   DASHBOARD Y MÉTRICAS
+========================================= */
+
 .metrics {
   display: grid;
   grid-template-columns: repeat(4, minmax(0,1fr));
@@ -407,6 +420,10 @@ h2 {
   color: var(--muted);
   font-size: 13px;
 }
+
+/* =========================================
+   PANELES
+========================================= */
 
 .panel {
   background: white;
@@ -455,6 +472,10 @@ h2 {
   margin-bottom: 20px;
 }
 
+/* =========================================
+   CAMPOS Y FILTROS
+========================================= */
+
 input, textarea, select {
   padding: 11px 12px;
   border: 1px solid var(--border);
@@ -474,6 +495,10 @@ select:focus {
   flex: 1;
   min-width: 180px;
 }
+
+/* =========================================
+   TABLAS
+========================================= */
 
 .table-wrap {
   overflow-x: auto;
@@ -506,6 +531,10 @@ td {
   font-weight: 600;
 }
 
+/* =========================================
+   ESTADOS
+========================================= */
+
 .state {
   display: inline-block;
   padding: 5px 9px;
@@ -521,7 +550,9 @@ td {
   background: #dcfce7;
 }
 
-/* MODAL */
+/* =========================================
+   FORMULARIOS Y MODALES
+========================================= */
 
 dialog {
   width: min(520px, calc(100% - 32px));
@@ -578,6 +609,10 @@ dialog::backdrop {
   gap: 10px;
 }
 
+/* =========================================
+   NOTIFICACIONES
+========================================= */
+
 .toast {
   position: fixed;
   right: 24px;
@@ -599,15 +634,71 @@ dialog::backdrop {
   display: none;
 }
 
-/* RESPONSIVE */
+/* =========================================
+   MÓDULO DE LANZAMIENTOS
+========================================= */
+
+.launch-dialog {
+  width: min(680px, calc(100% - 32px));
+  max-height: 90vh;
+  overflow-y: auto;
+}
+
+.launch-form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 16px;
+}
+
+.launch-description {
+  font-size: 12px;
+  line-height: 1.5;
+  margin-top: 5px;
+  max-width: 320px;
+  white-space: pre-wrap;
+}
+
+.launch-dialog input[readonly] {
+  background: #f8fafc;
+  color: var(--muted);
+}
+
+.launch-dialog .modal-header {
+  position: sticky;
+  top: 0;
+  background: white;
+  z-index: 2;
+}
+
+.launch-dialog .modal-footer {
+  position: sticky;
+  bottom: 0;
+  background: white;
+  z-index: 2;
+}
+
+#launchClient {
+  min-width: 180px;
+}
+
+#launchTable td {
+  vertical-align: middle;
+}
+
+/* =========================================
+   RESPONSIVE
+========================================= */
 
 @media (max-width: 1100px) {
+
   .metrics {
     grid-template-columns: repeat(2,minmax(0,1fr));
   }
+
 }
 
 @media (max-width: 760px) {
+
   .app {
     grid-template-columns: minmax(0,1fr);
   }
@@ -653,4 +744,25 @@ dialog::backdrop {
   .login-card {
     padding: 26px;
   }
+
 }
+
+@media (max-width: 600px) {
+
+  .launch-form-grid {
+    grid-template-columns: 1fr;
+    gap: 0;
+  }
+
+  #launchClient,
+  #launchTypeFilter,
+  #launchStateFilter,
+  #launchSearch {
+    width: 100%;
+  }
+
+}
+
+/* =========================================
+   FIN DE STYLES.CSS
+========================================= */
