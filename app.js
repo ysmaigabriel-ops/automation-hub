@@ -1,22 +1,21 @@
 
+/**
+ * AUTOMATION HUB
+ * APP.JS
+ * Panel administrativo
+ * Módulos: Dashboard, Clientes y Lanzamientos
+ */
+
 const APP = {
 
   user: null,
-
   workspaces: [],
-
   workspaceId: "",
-
   summary: null,
-
   clients: [],
-
   page: "dashboard",
-
   editingClient: null,
-
   requestId: 0,
-
   saving: false
 
 };
@@ -28,29 +27,23 @@ const $ = id => document.getElementById(id);
 const PAGES = {
 
   dashboard: "Dashboard",
-
   clientes: "Clientes",
-
   lanzamientos: "Lanzamientos",
-
   campanas: "Campañas",
-
   publicaciones: "Publicaciones",
-
   automatizaciones: "Automatizaciones",
-
   disparadores: "Disparadores",
-
   mensajes: "Mensajes",
-
   etiquetas: "Etiquetas",
-
   campos: "Campos personalizados",
-
   historial: "Historial de versiones"
 
 };
 
+
+/* =========================================
+   UTILIDADES
+========================================= */
 
 function escapeHTML(value) {
 
@@ -61,13 +54,9 @@ function escapeHTML(value) {
     c => ({
 
       "&": "&amp;",
-
       "<": "&lt;",
-
       ">": "&gt;",
-
       '"': "&quot;",
-
       "'": "&#39;"
 
     })[c]
@@ -77,7 +66,34 @@ function escapeHTML(value) {
 }
 
 
+function resetLaunchModule() {
+
+  LAN.request++;
+
+  LAN.tipos = [];
+
+  LAN.registros = [];
+
+  LAN.cliente = "";
+
+  const dialog = $("launchDialog");
+
+  if (dialog) {
+
+    dialog.remove();
+
+  }
+
+}
+
+
+/* =========================================
+   RESTABLECER APLICACIÓN
+========================================= */
+
 function resetApp() {
+
+  resetLaunchModule();
 
   APP.requestId++;
 
@@ -109,6 +125,9 @@ function resetApp() {
 
   $("saveClientButton").disabled = false;
 
+  $("saveClientButton").textContent =
+    "Guardar cliente";
+
   $("pageContent").replaceChildren();
 
   $("workspaceSelect").replaceChildren();
@@ -119,12 +138,27 @@ function resetApp() {
 
   $("userAvatar").textContent = "";
 
+  $("breadcrumb").textContent =
+    "Dashboard";
+
   $("toast").hidden = true;
+
+  clearTimeout(notify.timer);
 
   $("sidebar").classList.remove("open");
 
+  $("connectionStatus").textContent =
+    "● Conectando";
+
+  $("connectionStatus")
+    .classList.remove("offline");
+
 }
 
+
+/* =========================================
+   NOTIFICACIONES
+========================================= */
 
 function notify(message, error = false) {
 
@@ -148,6 +182,10 @@ function notify(message, error = false) {
 }
 
 
+/* =========================================
+   PERMISOS
+========================================= */
+
 function canManageClients() {
 
   const summary = APP.summary;
@@ -165,7 +203,22 @@ function canManageClients() {
 }
 
 
+/* =========================================
+   INICIAR APLICACIÓN
+========================================= */
+
 async function startApp(user, workspaces) {
+
+  if (
+    !Array.isArray(workspaces) ||
+    !workspaces.length
+  ) {
+
+    throw new Error(
+      "No tienes espacios de trabajo disponibles."
+    );
+
+  }
 
   APP.user = user;
 
@@ -203,7 +256,8 @@ async function startApp(user, workspaces) {
 
   });
 
-  $("workspaceSelect").value = APP.workspaceId;
+  $("workspaceSelect").value =
+    APP.workspaceId;
 
   $("userName").textContent =
     user.nombre || "Usuario";
@@ -220,11 +274,19 @@ async function startApp(user, workspaces) {
 }
 
 
+/* =========================================
+   CARGAR WORKSPACE
+========================================= */
+
 async function loadWorkspace() {
 
   const request = ++APP.requestId;
 
   const session = sessionVersion;
+
+  const workspace = APP.workspaceId;
+
+  LAN.request++;
 
   APP.summary = null;
 
@@ -255,7 +317,8 @@ async function loadWorkspace() {
 
     if (
       request !== APP.requestId ||
-      session !== sessionVersion
+      session !== sessionVersion ||
+      workspace !== APP.workspaceId
     ) {
 
       return;
@@ -303,7 +366,8 @@ async function loadWorkspace() {
 
     if (
       request !== APP.requestId ||
-      session !== sessionVersion
+      session !== sessionVersion ||
+      workspace !== APP.workspaceId
     ) {
 
       return;
@@ -324,7 +388,8 @@ async function loadWorkspace() {
 
         <p>${escapeHTML(error.message)}</p>
 
-        <button class="button primary"
+        <button
+          class="button primary"
           id="retryWorkspace">
 
           Reintentar
@@ -335,12 +400,17 @@ async function loadWorkspace() {
 
     `;
 
-    $("retryWorkspace").onclick = loadWorkspace;
+    $("retryWorkspace").onclick =
+      loadWorkspace;
 
   }
 
 }
 
+
+/* =========================================
+   NAVEGACIÓN
+========================================= */
 
 function navigate(page) {
 
@@ -350,9 +420,41 @@ function navigate(page) {
 
   }
 
+  if (
+    APP.saving ||
+    LAN.saving
+  ) {
+
+    if (page !== APP.page) {
+
+      notify(
+        "Espera a que termine el guardado."
+      );
+
+      return;
+
+    }
+
+  }
+
+  if (page !== "lanzamientos") {
+
+    LAN.request++;
+
+    const dialog = $("launchDialog");
+
+    if (dialog) {
+
+      dialog.remove();
+
+    }
+
+  }
+
   APP.page = page;
 
-  $("breadcrumb").textContent = PAGES[page];
+  $("breadcrumb").textContent =
+    PAGES[page];
 
   document.querySelectorAll("[data-page]")
     .forEach(button => {
@@ -383,11 +485,20 @@ function navigate(page) {
 
       break;
 
+
     case "clientes":
 
       renderClients();
 
       break;
+
+
+    case "lanzamientos":
+
+      renderLanzamientos();
+
+      break;
+
 
     default:
 
@@ -397,6 +508,10 @@ function navigate(page) {
 
 }
 
+
+/* =========================================
+   COMPONENTE DE MÉTRICAS
+========================================= */
 
 function metric(label, value, icon) {
 
@@ -429,6 +544,10 @@ function metric(label, value, icon) {
 }
 
 
+/* =========================================
+   DASHBOARD
+========================================= */
+
 function renderDashboard() {
 
   const s = APP.summary;
@@ -455,7 +574,8 @@ function renderDashboard() {
 
       ${canManageClients() ? `
 
-        <button class="button primary"
+        <button
+          class="button primary"
           id="dashboardNewClient">
 
           + Nuevo cliente
@@ -524,9 +644,41 @@ function renderDashboard() {
 
       <div class="panel-heading">
 
+        <h2>Accesos rápidos</h2>
+
+      </div>
+
+      <div class="toolbar">
+
+        <button
+          class="button secondary"
+          id="quickClients">
+
+          ▦ Clientes
+
+        </button>
+
+        <button
+          class="button secondary"
+          id="quickLaunches">
+
+          ↗ Lanzamientos
+
+        </button>
+
+      </div>
+
+    </div>
+
+
+    <div class="panel">
+
+      <div class="panel-heading">
+
         <h2>Clientes registrados</h2>
 
-        <button class="button secondary small"
+        <button
+          class="button secondary small"
           id="viewClients">
 
           Ver clientes
@@ -577,6 +729,12 @@ function renderDashboard() {
 
   }
 
+  $("quickClients").onclick =
+    () => navigate("clientes");
+
+  $("quickLaunches").onclick =
+    () => navigate("lanzamientos");
+
   $("viewClients").onclick =
     () => navigate("clientes");
 
@@ -617,13 +775,15 @@ function renderDashboard() {
 
               <th>Estado</th>
 
+              <th>Acciones</th>
+
             </tr>
 
           </thead>
 
           <tbody>
 
-            ${APP.clients.slice(0,5).map(c => `
+            ${APP.clients.slice(0, 5).map(c => `
 
               <tr>
 
@@ -639,6 +799,18 @@ function renderDashboard() {
 
                 </td>
 
+                <td>
+
+                  <button
+                    class="button secondary small"
+                    data-dashboard-launches="${escapeHTML(c.id_cliente)}">
+
+                    Ver lanzamientos
+
+                  </button>
+
+                </td>
+
               </tr>
 
             `).join("")}
@@ -651,10 +823,29 @@ function renderDashboard() {
 
     `;
 
+    $("dashboardClients")
+      .querySelectorAll("[data-dashboard-launches]")
+      .forEach(button => {
+
+        button.onclick = () => {
+
+          LAN.cliente =
+            button.dataset.dashboardLaunches;
+
+          navigate("lanzamientos");
+
+        };
+
+      });
+
   }
 
 }
 
+
+/* =========================================
+   ESTADOS
+========================================= */
 
 function stateBadge(state) {
 
@@ -671,6 +862,10 @@ function stateBadge(state) {
 
 }
 
+
+/* =========================================
+   MÓDULO DE CLIENTES
+========================================= */
 
 function renderClients() {
 
@@ -692,7 +887,8 @@ function renderClients() {
 
       ${canManageClients() ? `
 
-        <button class="button primary"
+        <button
+          class="button primary"
           id="newClientButton">
 
           + Nuevo cliente
@@ -722,15 +918,28 @@ function renderClients() {
 
         <select id="clientFilter">
 
-          <option value="">Todos los estados</option>
+          <option value="">
 
-          <option value="activo">Activos</option>
+            Todos los estados
 
-          <option value="inactivo">Inactivos</option>
+          </option>
+
+          <option value="activo">
+
+            Activos
+
+          </option>
+
+          <option value="inactivo">
+
+            Inactivos
+
+          </option>
 
         </select>
 
-        <button class="button secondary"
+        <button
+          class="button secondary"
           id="refreshClients">
 
           Actualizar
@@ -752,16 +961,23 @@ function renderClients() {
 
   }
 
-  $("clientSearch").oninput = renderClientTable;
+  $("clientSearch").oninput =
+    renderClientTable;
 
-  $("clientFilter").onchange = renderClientTable;
+  $("clientFilter").onchange =
+    renderClientTable;
 
-  $("refreshClients").onclick = loadWorkspace;
+  $("refreshClients").onclick =
+    loadWorkspace;
 
   renderClientTable();
 
 }
 
+
+/* =========================================
+   TABLA DE CLIENTES
+========================================= */
 
 function renderClientTable() {
 
@@ -859,21 +1075,41 @@ function renderClientTable() {
 
               <td>
 
-                ${canManageClients() ? `
+                <div style="
+                  display:flex;
+                  gap:8px;
+                  flex-wrap:wrap;
+                ">
 
                   <button
 
                     class="button secondary small"
 
-                    data-edit="${escapeHTML(c.id_cliente)}"
+                    data-client-launches="${escapeHTML(c.id_cliente)}"
 
                   >
 
-                    Editar
+                    Lanzamientos
 
                   </button>
 
-                ` : "Solo lectura"}
+                  ${canManageClients() ? `
+
+                    <button
+
+                      class="button secondary small"
+
+                      data-edit="${escapeHTML(c.id_cliente)}"
+
+                    >
+
+                      Editar
+
+                    </button>
+
+                  ` : ""}
+
+                </div>
 
               </td>
 
@@ -901,10 +1137,35 @@ function renderClientTable() {
 
     });
 
+  $("clientTable")
+    .querySelectorAll("[data-client-launches]")
+    .forEach(button => {
+
+      button.onclick = () => {
+
+        LAN.cliente =
+          button.dataset.clientLaunches;
+
+        navigate("lanzamientos");
+
+      };
+
+    });
+
 }
 
 
+/* =========================================
+   ABRIR FORMULARIO DE CLIENTE
+========================================= */
+
 function openClient(id = null) {
+
+  if (APP.saving || LAN.saving) {
+
+    return;
+
+  }
 
   if (!canManageClients()) {
 
@@ -916,7 +1177,9 @@ function openClient(id = null) {
 
   const client = id
 
-    ? APP.clients.find(c => c.id_cliente === id)
+    ? APP.clients.find(
+        c => c.id_cliente === id
+      )
 
     : null;
 
@@ -928,7 +1191,8 @@ function openClient(id = null) {
 
   }
 
-  APP.editingClient = client?.id_cliente || null;
+  APP.editingClient =
+    client?.id_cliente || null;
 
   $("clientForm").reset();
 
@@ -936,7 +1200,8 @@ function openClient(id = null) {
 
     client ? "Editar cliente" : "Nuevo cliente";
 
-  $("clientName").value = client?.nombre || "";
+  $("clientName").value =
+    client?.nombre || "";
 
   $("clientDescription").value =
     client?.descripcion || "";
@@ -947,7 +1212,8 @@ function openClient(id = null) {
   $("clientState").value =
     client?.estado || "activo";
 
-  $("clientStateField").hidden = !client;
+  $("clientStateField").hidden =
+    !client;
 
   $("clientFormStatus").hidden = true;
 
@@ -956,11 +1222,19 @@ function openClient(id = null) {
 }
 
 
+/* =========================================
+   GUARDAR CLIENTE
+========================================= */
+
 async function saveClient(event) {
 
   event.preventDefault();
 
-  if (APP.saving || !canManageClients()) {
+  if (
+    APP.saving ||
+    LAN.saving ||
+    !canManageClients()
+  ) {
 
     return;
 
@@ -984,6 +1258,33 @@ async function saveClient(event) {
 
   };
 
+  $("clientFormStatus").hidden = true;
+
+  if (!data.nombre) {
+
+    $("clientFormStatus").textContent =
+      "El nombre del cliente es obligatorio.";
+
+    $("clientFormStatus").hidden = false;
+
+    return;
+
+  }
+
+  if (
+    data.logo_url &&
+    !/^https:\/\//i.test(data.logo_url)
+  ) {
+
+    $("clientFormStatus").textContent =
+      "La URL del logotipo debe comenzar con https://";
+
+    $("clientFormStatus").hidden = false;
+
+    return;
+
+  }
+
   if (editing) {
 
     data.id_cliente = editing;
@@ -996,10 +1297,10 @@ async function saveClient(event) {
 
   $("saveClientButton").disabled = true;
 
+  $("cancelClientButton").disabled = true;
+
   $("saveClientButton").textContent =
     "Guardando...";
-
-  $("clientFormStatus").hidden = true;
 
   try {
 
@@ -1064,6 +1365,8 @@ async function saveClient(event) {
 
       $("saveClientButton").disabled = false;
 
+      $("cancelClientButton").disabled = false;
+
       $("saveClientButton").textContent =
         "Guardar cliente";
 
@@ -1073,6 +1376,10 @@ async function saveClient(event) {
 
 }
 
+
+/* =========================================
+   MÓDULOS PENDIENTES
+========================================= */
 
 function renderPending(page) {
 
@@ -1105,7 +1412,8 @@ function renderPending(page) {
 
         </p>
 
-        <button class="button secondary"
+        <button
+          class="button secondary"
           id="backDashboard">
 
           Volver al dashboard
@@ -1124,6 +1432,10 @@ function renderPending(page) {
 }
 
 
+/* =========================================
+   INICIALIZACIÓN DE LA APLICACIÓN
+========================================= */
+
 window.addEventListener("load", () => {
 
   document.querySelectorAll("[data-page]")
@@ -1137,13 +1449,28 @@ window.addEventListener("load", () => {
 
     });
 
-  $("logoutButton").onclick = () => logout();
+
+  /* CERRAR SESIÓN */
+
+  $("logoutButton").onclick = () => {
+
+    logout();
+
+  };
+
+
+  /* CAMBIAR WORKSPACE */
 
   $("workspaceSelect").onchange = event => {
 
-    if (APP.saving) {
+    if (APP.saving || LAN.saving) {
 
-      event.target.value = APP.workspaceId;
+      event.target.value =
+        APP.workspaceId;
+
+      notify(
+        "Espera a que termine el guardado."
+      );
 
       return;
 
@@ -1155,13 +1482,21 @@ window.addEventListener("load", () => {
 
     }
 
-    APP.workspaceId = event.target.value;
+    resetLaunchModule();
+
+    APP.workspaceId =
+      event.target.value;
 
     APP.page = "dashboard";
+
+    APP.editingClient = null;
 
     loadWorkspace();
 
   };
+
+
+  /* MENÚ MÓVIL */
 
   $("mobileMenu").onclick = () => {
 
@@ -1169,7 +1504,11 @@ window.addEventListener("load", () => {
 
   };
 
-  $("clientForm").onsubmit = saveClient;
+
+  /* FORMULARIO DE CLIENTES */
+
+  $("clientForm").onsubmit =
+    saveClient;
 
   $("cancelClientButton").onclick = () => {
 
@@ -1196,6 +1535,25 @@ window.addEventListener("load", () => {
     }
 
   );
+
+  $("clientDialog").addEventListener(
+
+    "close",
+
+    () => {
+
+      if (!APP.saving) {
+
+        APP.editingClient = null;
+
+      }
+
+    }
+
+  );
+
+
+  /* AUTENTICACIÓN CON GOOGLE */
 
   initializeGoogle();
 
