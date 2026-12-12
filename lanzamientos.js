@@ -1,17 +1,42 @@
 
 /**
  * AUTOMATION HUB
- * Módulo de lanzamientos
+ * LANZAMIENTOS.JS
+ *
+ * Etapa 3C.1
+ * Optimización de rendimiento
+ * Compatible con Backend V4
  */
 
+
+/* =========================================
+   ESTADO DEL MÓDULO
+========================================= */
+
 const LAN = {
+
   tipos: [],
   registros: [],
   cliente: "",
+
   request: 0,
-  saving: false
+  dialogRequest: 0,
+
+  saving: false,
+  loading: false,
+
+  cache: new Map(),
+
+  cacheContext: "",
+
+  cacheTTL: 5 * 60 * 1000
+
 };
 
+
+/* =========================================
+   PERMISOS
+========================================= */
 
 function lanPuedeEditar() {
 
@@ -21,13 +46,23 @@ function lanPuedeEditar() {
 }
 
 
-function lanOpciones(lista, campoId, seleccionado = "") {
+/* =========================================
+   UTILIDADES
+========================================= */
+
+function lanOpciones(
+  lista,
+  campoId,
+  seleccionado = ""
+) {
 
   return lista.map(item => `
 
     <option
       value="${escapeHTML(item[campoId])}"
-      ${item[campoId] === seleccionado ? "selected" : ""}>
+      ${item[campoId] === seleccionado
+        ? "selected"
+        : ""}>
 
       ${escapeHTML(item.nombre)}
 
@@ -47,32 +82,275 @@ function lanFecha(valor) {
 }
 
 
-function lanVigente(request, workspace, session) {
+function lanVigente(
+  request,
+  workspace,
+  session
+) {
 
-  return request === LAN.request &&
+  return (
+
+    request === LAN.request &&
+
     workspace === APP.workspaceId &&
+
     session === sessionVersion &&
-    APP.page === "lanzamientos";
+
+    APP.page === "lanzamientos"
+
+  );
 
 }
 
 
+/* =========================================
+   CONTEXTO DE MEMORIA
+========================================= */
+
+function lanContextKey() {
+
+  return JSON.stringify([
+
+    sessionVersion,
+
+    APP.workspaceId,
+
+    APP.workspaceGeneration,
+
+    APP.loadedAt
+
+  ]);
+
+}
+
+
+function lanPrepararMemoria() {
+
+  const context = lanContextKey();
+
+  if (LAN.cacheContext !== context) {
+
+    LAN.cache.clear();
+
+    LAN.registros = [];
+
+    LAN.cacheContext = context;
+
+    LAN.dialogRequest++;
+
+  }
+
+  LAN.tipos = Array.isArray(APP.launchTypes)
+
+    ? APP.launchTypes.slice()
+
+    : [];
+
+}
+
+
+/* =========================================
+   CACHÉ POR CLIENTE
+========================================= */
+
+function lanCacheKey(cliente) {
+
+  return JSON.stringify([
+
+    lanContextKey(),
+
+    cliente
+
+  ]);
+
+}
+
+
+function lanLeerCache(cliente) {
+
+  const key = lanCacheKey(cliente);
+
+  const item = LAN.cache.get(key);
+
+  if (!item) {
+
+    return null;
+
+  }
+
+  if (
+
+    Date.now() - item.timestamp >
+
+    LAN.cacheTTL
+
+  ) {
+
+    LAN.cache.delete(key);
+
+    return null;
+
+  }
+
+  return item.registros.map(
+
+    registro => ({ ...registro })
+
+  );
+
+}
+
+
+function lanGuardarCache(
+  cliente,
+  registros,
+  timestamp = Date.now()
+) {
+
+  LAN.cache.set(
+
+    lanCacheKey(cliente),
+
+    {
+
+      registros: registros.map(
+
+        registro => ({ ...registro })
+
+      ),
+
+      timestamp
+
+    }
+
+  );
+
+}
+
+
+function lanInvalidarCache(cliente = null) {
+
+  if (cliente) {
+
+    LAN.cache.delete(
+
+      lanCacheKey(cliente)
+
+    );
+
+  } else {
+
+    LAN.cache.clear();
+
+  }
+
+}
+
+
+/* =========================================
+   ESTADO DE CARGA
+========================================= */
+
+function lanMostrarCarga() {
+
+  LAN.loading = true;
+
+  if ($("newLaunch")) {
+
+    $("newLaunch").disabled = true;
+
+  }
+
+  if ($("launchTable")) {
+
+    $("launchTable").innerHTML = `
+
+      <div class="loading-state">
+
+        <div class="loading-spinner"></div>
+
+        <p>Cargando lanzamientos...</p>
+
+      </div>
+
+    `;
+
+  }
+
+}
+
+
+function lanActualizarBotonNuevo() {
+
+  const button = $("newLaunch");
+
+  if (!button) {
+
+    return;
+
+  }
+
+  const cliente = APP.clients.find(
+
+    c => c.id_cliente === LAN.cliente
+
+  );
+
+  button.disabled = (
+
+    LAN.loading ||
+
+    LAN.saving ||
+
+    !lanPuedeEditar() ||
+
+    cliente?.estado !== "activo" ||
+
+    !LAN.tipos.some(
+
+      t => t.estado === "activo"
+
+    )
+
+  );
+
+}
+
+
+/* =========================================
+   RENDERIZAR MÓDULO
+========================================= */
+
 async function renderLanzamientos() {
 
-  const request = ++LAN.request;
-  const workspace = APP.workspaceId;
-  const session = sessionVersion;
+  if (!APP.summary || APP.loading) {
 
-  LAN.tipos = [];
+    return;
+
+  }
+
+  LAN.request++;
+
+  LAN.dialogRequest++;
+
+  LAN.loading = false;
+
+  lanPrepararMemoria();
+
   LAN.registros = [];
 
   const clienteActual = APP.clients.find(
+
     c => c.id_cliente === LAN.cliente
+
   );
 
   LAN.cliente = clienteActual
+
     ? clienteActual.id_cliente
+
     : APP.clients[0]?.id_cliente || "";
+
 
   $("pageContent").innerHTML = `
 
@@ -110,11 +388,13 @@ async function renderLanzamientos() {
         <select id="launchClient">
 
           ${APP.clients.length
+
             ? lanOpciones(
                 APP.clients,
                 "id_cliente",
                 LAN.cliente
               )
+
             : '<option value="">Sin clientes</option>'}
 
         </select>
@@ -128,6 +408,11 @@ async function renderLanzamientos() {
         <select id="launchTypeFilter">
 
           <option value="">Todos los tipos</option>
+
+          ${lanOpciones(
+            LAN.tipos,
+            "id_tipo_lanzamiento"
+          )}
 
         </select>
 
@@ -147,44 +432,85 @@ async function renderLanzamientos() {
 
       </div>
 
-      <div id="launchTable">
-
-        Cargando lanzamientos...
+      <div
+        id="launchSyncStatus"
+        class="muted launch-sync-status">
 
       </div>
+
+      <div id="launchTable"></div>
 
     </div>
 
   `;
 
+
+  /* EVENTOS */
+
   $("launchClient").onchange = event => {
 
+    if (LAN.saving) {
+
+      event.target.value = LAN.cliente;
+
+      return;
+
+    }
+
     LAN.cliente = event.target.value;
+
+    LAN.dialogRequest++;
+
+    $("launchSearch").value = "";
+
+    $("launchTypeFilter").value = "";
+
+    $("launchStateFilter").value = "";
 
     cargarLanzamientos();
 
   };
 
+
   $("launchSearch").oninput =
     renderTablaLanzamientos;
+
 
   $("launchTypeFilter").onchange =
     renderTablaLanzamientos;
 
+
   $("launchStateFilter").onchange =
     renderTablaLanzamientos;
 
-  $("refreshLaunches").onclick =
-    renderLanzamientos;
+
+  $("refreshLaunches").onclick = () => {
+
+    if (!LAN.saving) {
+
+      cargarLanzamientos(true);
+
+    }
+
+  };
+
 
   if ($("newLaunch")) {
 
     $("newLaunch").onclick =
+
       () => abrirLanzamiento();
 
   }
 
+
+  /* SIN CLIENTES */
+
   if (!APP.clients.length) {
+
+    $("launchClient").disabled = true;
+
+    $("refreshLaunches").disabled = true;
 
     $("launchTable").innerHTML = `
 
@@ -211,73 +537,144 @@ async function renderLanzamientos() {
     `;
 
     $("launchGoClients").onclick =
+
       () => navigate("clientes");
 
     return;
 
   }
 
-  try {
 
-    const tipos = await workspaceAPI(
-      "tipos_lanzamiento.listar"
-    );
+  /* CARGAR REGISTROS */
 
-    if (!lanVigente(request, workspace, session)) {
-      return;
-    }
-
-    if (!Array.isArray(tipos)) {
-
-      throw new Error(
-        "Respuesta de tipos inválida."
-      );
-
-    }
-
-    LAN.tipos = tipos;
-
-    $("launchTypeFilter").innerHTML = `
-
-      <option value="">Todos los tipos</option>
-
-      ${lanOpciones(
-        LAN.tipos,
-        "id_tipo_lanzamiento"
-      )}
-
-    `;
-
-    await cargarLanzamientos();
-
-  } catch (error) {
-
-    if (!lanVigente(request, workspace, session)) {
-      return;
-    }
-
-    $("launchTable").textContent =
-      error.message;
-
-  }
+  await cargarLanzamientos();
 
 }
 
 
-async function cargarLanzamientos() {
+/* =========================================
+   CARGAR LANZAMIENTOS
+========================================= */
+
+async function cargarLanzamientos(
+  force = false
+) {
+
+  if (
+
+    !LAN.cliente ||
+
+    LAN.saving ||
+
+    APP.page !== "lanzamientos" ||
+
+    !$("launchTable")
+
+  ) {
+
+    return;
+
+  }
+
+  lanPrepararMemoria();
 
   const request = ++LAN.request;
+
   const workspace = APP.workspaceId;
+
   const session = sessionVersion;
+
+  const context = lanContextKey();
+
+  const cliente = LAN.cliente;
+
+  const inicio = performance.now();
+
+  LAN.dialogRequest++;
 
   LAN.registros = [];
 
-  if ($("newLaunch")) {
-    $("newLaunch").disabled = true;
+  LAN.loading = false;
+
+
+  /* VALIDAR CLIENTE */
+
+  if (!APP.clients.some(
+
+    c => c.id_cliente === cliente
+
+  )) {
+
+    $("launchTable").textContent =
+
+      "Cliente no disponible.";
+
+    lanActualizarBotonNuevo();
+
+    return;
+
   }
 
-  $("launchTable").textContent =
-    "Cargando lanzamientos...";
+
+  /* ACTUALIZACIÓN FORZADA */
+
+  if (force) {
+
+    lanInvalidarCache(cliente);
+
+  }
+
+
+  /* INTENTAR LEER DESDE MEMORIA */
+
+  const cached = force
+
+    ? null
+
+    : lanLeerCache(cliente);
+
+  if (cached !== null) {
+
+    LAN.registros = cached;
+
+    LAN.loading = false;
+
+    lanActualizarFiltros();
+
+    lanActualizarBotonNuevo();
+
+    renderTablaLanzamientos();
+
+    lanMostrarSincronizacion("memory");
+
+    console.debug(
+
+      "[Automation Hub Lanzamientos]",
+
+      "Datos recuperados de memoria",
+
+      Math.round(
+
+        performance.now() - inicio
+
+      ) + " ms"
+
+    );
+
+    return;
+
+  }
+
+
+  /* CONSULTAR BACKEND */
+
+  lanMostrarCarga();
+
+  if ($("launchSyncStatus")) {
+
+    $("launchSyncStatus").textContent = "";
+
+  }
 
   try {
 
@@ -286,84 +683,288 @@ async function cargarLanzamientos() {
       "lanzamientos.listar",
 
       {
-        id_cliente: LAN.cliente
+
+        id_cliente: cliente
+
       }
 
     );
 
-    if (!lanVigente(request, workspace, session)) {
+
+    /* VALIDAR CONTEXTO */
+
+    if (
+
+      !lanVigente(
+        request,
+        workspace,
+        session
+      ) ||
+
+      context !== lanContextKey() ||
+
+      cliente !== LAN.cliente
+
+    ) {
+
       return;
+
     }
 
-    if (!Array.isArray(registros)) {
+
+    /* VALIDAR RESPUESTA */
+
+    if (
+
+      !Array.isArray(registros) ||
+
+      registros.some(
+
+        r => !r.id_lanzamiento ||
+
+          r.id_cliente !== cliente
+
+      )
+
+    ) {
 
       throw new Error(
+
         "Respuesta de lanzamientos inválida."
+
       );
 
     }
+
+
+    /* GUARDAR EN MEMORIA */
 
     LAN.registros = registros;
 
-    const estados = [...new Set(
+    lanGuardarCache(
 
-      registros.map(r => r.estado)
-        .filter(Boolean)
+      cliente,
 
-    )];
+      registros
 
-    $("launchStateFilter").innerHTML = `
+    );
 
-      <option value="">Todos los estados</option>
+    LAN.loading = false;
 
-      ${estados.map(estado => `
 
-        <option value="${escapeHTML(estado)}">
+    /* ACTUALIZAR INTERFAZ */
 
-          ${escapeHTML(estado)}
+    lanActualizarFiltros();
 
-        </option>
-
-      `).join("")}
-
-    `;
-
-    if ($("newLaunch")) {
-
-      const cliente = APP.clients.find(
-        c => c.id_cliente === LAN.cliente
-      );
-
-      $("newLaunch").disabled =
-        cliente?.estado !== "activo" ||
-        !LAN.tipos.some(t => t.estado === "activo");
-
-    }
+    lanActualizarBotonNuevo();
 
     renderTablaLanzamientos();
 
+    lanMostrarSincronizacion("server");
+
+
+    /* DIAGNÓSTICO */
+
+    console.debug(
+
+      "[Automation Hub Lanzamientos]",
+
+      "Datos obtenidos del servidor",
+
+      Math.round(
+
+        performance.now() - inicio
+
+      ) + " ms",
+
+      {
+
+        registros: registros.length
+
+      }
+
+    );
+
   } catch (error) {
 
-    if (!lanVigente(request, workspace, session)) {
+    if (
+
+      !lanVigente(
+        request,
+        workspace,
+        session
+      ) ||
+
+      context !== lanContextKey() ||
+
+      cliente !== LAN.cliente
+
+    ) {
+
       return;
+
     }
 
-    $("launchTable").textContent =
-      error.message;
+    LAN.loading = false;
+
+    LAN.registros = [];
+
+    if ($("newLaunch")) {
+
+      $("newLaunch").disabled = true;
+
+    }
+
+    $("launchTable").innerHTML = `
+
+      <div class="empty-state">
+
+        <h3>No se pudieron cargar los lanzamientos</h3>
+
+        <p>${escapeHTML(error.message)}</p>
+
+        <button
+          class="button secondary"
+          id="retryLaunches">
+
+          Reintentar
+
+        </button>
+
+      </div>
+
+    `;
+
+    $("retryLaunches").onclick =
+
+      () => cargarLanzamientos(true);
 
   }
 
 }
 
 
+/* =========================================
+   INFORMACIÓN DE SINCRONIZACIÓN
+========================================= */
+
+function lanMostrarSincronizacion(origen) {
+
+  const element = $("launchSyncStatus");
+
+  if (!element) {
+
+    return;
+
+  }
+
+  const item = LAN.cache.get(
+
+    lanCacheKey(LAN.cliente)
+
+  );
+
+  const fecha = item?.timestamp
+
+    ? new Date(item.timestamp)
+        .toLocaleTimeString("es-MX")
+
+    : "—";
+
+  element.textContent =
+
+    origen === "memory"
+
+      ? "Datos en memoria · Consulta: " + fecha
+
+      : "Sincronizado · " + fecha;
+
+}
+
+
+/* =========================================
+   ACTUALIZAR FILTROS
+========================================= */
+
+function lanActualizarFiltros() {
+
+  const select = $("launchStateFilter");
+
+  if (!select) {
+
+    return;
+
+  }
+
+  const seleccionado = select.value;
+
+  const estados = [...new Set(
+
+    LAN.registros
+
+      .map(r => r.estado)
+
+      .filter(Boolean)
+
+  )];
+
+  select.innerHTML = `
+
+    <option value="">Todos los estados</option>
+
+    ${estados.map(estado => `
+
+      <option
+        value="${escapeHTML(estado)}">
+
+        ${escapeHTML(estado)}
+
+      </option>
+
+    `).join("")}
+
+  `;
+
+  select.value = estados.includes(seleccionado)
+
+    ? seleccionado
+
+    : "";
+
+}
+
+
+/* =========================================
+   TABLA DE LANZAMIENTOS
+   FILTROS LOCALES
+========================================= */
+
 function renderTablaLanzamientos() {
 
-  if (!$("launchTable")) return;
+  if (
+
+    LAN.loading ||
+
+    !$("launchTable") ||
+
+    !$("launchSearch") ||
+
+    !$("launchTypeFilter") ||
+
+    !$("launchStateFilter")
+
+  ) {
+
+    return;
+
+  }
 
   const buscar = $("launchSearch")
+
     .value.trim().toLowerCase();
 
   const tipo = $("launchTypeFilter").value;
+
   const estado = $("launchStateFilter").value;
 
   const registros = LAN.registros.filter(l => {
@@ -371,7 +972,9 @@ function renderTablaLanzamientos() {
     const texto = [
 
       l.nombre,
+
       l.descripcion,
+
       l.objetivo
 
     ].join(" ").toLowerCase();
@@ -383,6 +986,9 @@ function renderTablaLanzamientos() {
       (!estado || l.estado === estado);
 
   });
+
+
+  /* SIN RESULTADOS */
 
   if (!registros.length) {
 
@@ -405,6 +1011,24 @@ function renderTablaLanzamientos() {
     return;
 
   }
+
+
+  /* ÍNDICE DE TIPOS */
+
+  const tipos = new Map(
+
+    LAN.tipos.map(t => [
+
+      t.id_tipo_lanzamiento,
+
+      t
+
+    ])
+
+  );
+
+
+  /* TABLA */
 
   $("launchTable").innerHTML = `
 
@@ -431,9 +1055,10 @@ function renderTablaLanzamientos() {
 
           ${registros.map(l => {
 
-            const tipo = LAN.tipos.find(
-              t => t.id_tipo_lanzamiento ===
-                l.id_tipo_lanzamiento
+            const tipo = tipos.get(
+
+              l.id_tipo_lanzamiento
+
             );
 
             return `
@@ -442,32 +1067,42 @@ function renderTablaLanzamientos() {
 
                 <td>
 
-                  <strong>
-                    ${escapeHTML(l.nombre)}
-                  </strong>
+                  <strong>${escapeHTML(l.nombre)}</strong>
 
-                  <div class="muted launch-description">
+                  ${l.descripcion ? `
 
-                    ${escapeHTML(l.descripcion || "")}
+                    <div class="muted launch-description">${escapeHTML(l.descripcion)}</div>
 
-                  </div>
+                  ` : ""}
 
                 </td>
 
                 <td>
+
                   ${escapeHTML(tipo?.nombre || "—")}
+
                 </td>
 
                 <td>
-                  ${escapeHTML(lanFecha(l.fecha_inicio) || "—")}
+
+                  ${escapeHTML(
+                    lanFecha(l.fecha_inicio) || "—"
+                  )}
+
                 </td>
 
                 <td>
-                  ${escapeHTML(lanFecha(l.fecha_fin) || "—")}
+
+                  ${escapeHTML(
+                    lanFecha(l.fecha_fin) || "—"
+                  )}
+
                 </td>
 
                 <td>
+
                   ${stateBadge(l.estado)}
+
                 </td>
 
                 <td>
@@ -501,20 +1136,51 @@ function renderTablaLanzamientos() {
     .forEach(button => {
 
       button.onclick = () =>
-        abrirLanzamiento(button.dataset.launch);
+
+        abrirLanzamiento(
+
+          button.dataset.launch
+
+        );
 
     });
 
 }
 
 
+/* =========================================
+   ABRIR LANZAMIENTO
+========================================= */
+
 async function abrirLanzamiento(id = null) {
 
-  if (LAN.saving) return;
+  if (
+
+    LAN.saving ||
+
+    LAN.loading ||
+
+    APP.saving ||
+
+    APP.page !== "lanzamientos"
+
+  ) {
+
+    return;
+
+  }
 
   const request = LAN.request;
+
+  const dialogRequest = ++LAN.dialogRequest;
+
   const workspace = APP.workspaceId;
+
   const session = sessionVersion;
+
+  const context = lanContextKey();
+
+  const clienteSeleccionado = LAN.cliente;
 
   let lanzamiento = null;
 
@@ -522,34 +1188,131 @@ async function abrirLanzamiento(id = null) {
 
     if (id) {
 
-      lanzamiento = await workspaceAPI(
+      /* BUSCAR EN MEMORIA VIGENTE */
 
-        "lanzamientos.obtener",
+      const cached = lanLeerCache(
 
-        {
-          id_lanzamiento: id
-        }
+        clienteSeleccionado
+
+      );
+
+      lanzamiento = cached?.find(
+
+        l => l.id_lanzamiento === id
+
+      ) || null;
+
+
+      /* CONSULTA DE RESPALDO */
+
+      if (!lanzamiento) {
+
+        lanzamiento = await workspaceAPI(
+
+          "lanzamientos.obtener",
+
+          {
+
+            id_lanzamiento: id
+
+          }
+
+        );
+
+      } else {
+
+        console.debug(
+
+          "[Automation Hub Lanzamientos]",
+
+          "Formulario abierto desde memoria"
+
+        );
+
+      }
+
+    }
+
+
+    /* VALIDAR CONTEXTO */
+
+    if (
+
+      !lanVigente(
+        request,
+        workspace,
+        session
+      ) ||
+
+      dialogRequest !== LAN.dialogRequest ||
+
+      context !== lanContextKey() ||
+
+      clienteSeleccionado !== LAN.cliente
+
+    ) {
+
+      return;
+
+    }
+
+    if (
+
+      id &&
+
+      (
+
+        !lanzamiento ||
+
+        lanzamiento.id_lanzamiento !== id ||
+
+        lanzamiento.id_cliente !== clienteSeleccionado
+
+      )
+
+    ) {
+
+      throw new Error(
+
+        "Lanzamiento no disponible."
 
       );
 
     }
 
-    if (!lanVigente(request, workspace, session)) {
-      return;
-    }
-
     const editable = lanPuedeEditar();
 
-    if (!id && !editable) return;
+    if (!id && !editable) {
+
+      return;
+
+    }
 
     const cliente = APP.clients.find(
+
       c => c.id_cliente ===
+
         (lanzamiento?.id_cliente || LAN.cliente)
+
     );
 
     if (!cliente) {
 
-      throw new Error("Cliente no encontrado.");
+      throw new Error(
+
+        "Cliente no encontrado."
+
+      );
+
+    }
+
+    if (!id && cliente.estado !== "activo") {
+
+      throw new Error(
+
+        "El cliente debe estar activo."
+
+      );
 
     }
 
@@ -558,17 +1321,34 @@ async function abrirLanzamiento(id = null) {
       t.estado === "activo" ||
 
       t.id_tipo_lanzamiento ===
+
         lanzamiento?.id_tipo_lanzamiento
 
     );
 
-    if ($("launchDialog")) {
-      $("launchDialog").remove();
+    if (!id && !tipos.length) {
+
+      throw new Error(
+
+        "No hay tipos de lanzamiento activos."
+
+      );
+
     }
+
+    if ($("launchDialog")) {
+
+      $("launchDialog").remove();
+
+    }
+
+
+    /* CREAR FORMULARIO */
 
     const dialog = document.createElement("dialog");
 
     dialog.id = "launchDialog";
+
     dialog.className = "launch-dialog";
 
     dialog.innerHTML = `
@@ -580,9 +1360,13 @@ async function abrirLanzamiento(id = null) {
           <h2>
 
             ${id
+
               ? editable
+
                 ? "Editar lanzamiento"
+
                 : "Detalles del lanzamiento"
+
               : "Nuevo lanzamiento"}
 
           </h2>
@@ -604,7 +1388,9 @@ async function abrirLanzamiento(id = null) {
           <div class="field">
 
             <label for="launchName">
+
               Nombre del lanzamiento *
+
             </label>
 
             <input
@@ -619,17 +1405,27 @@ async function abrirLanzamiento(id = null) {
           <div class="field">
 
             <label for="launchType">
+
               Tipo de lanzamiento *
+
             </label>
 
             <select id="launchType" required>
 
-              <option value="">Seleccionar tipo</option>
+              <option value="">
+
+                Seleccionar tipo
+
+              </option>
 
               ${lanOpciones(
+
                 tipos,
+
                 "id_tipo_lanzamiento",
+
                 lanzamiento?.id_tipo_lanzamiento
+
               )}
 
             </select>
@@ -639,7 +1435,9 @@ async function abrirLanzamiento(id = null) {
           <div class="field">
 
             <label for="launchDescription">
+
               Descripción
+
             </label>
 
             <textarea
@@ -651,7 +1449,9 @@ async function abrirLanzamiento(id = null) {
           <div class="field">
 
             <label for="launchObjective">
+
               Objetivo
+
             </label>
 
             <textarea
@@ -665,7 +1465,9 @@ async function abrirLanzamiento(id = null) {
             <div class="field">
 
               <label for="launchStart">
+
                 Fecha de inicio
+
               </label>
 
               <input
@@ -678,7 +1480,9 @@ async function abrirLanzamiento(id = null) {
             <div class="field">
 
               <label for="launchEnd">
+
                 Fecha de finalización
+
               </label>
 
               <input
@@ -692,7 +1496,11 @@ async function abrirLanzamiento(id = null) {
 
           <div class="field">
 
-            <label for="launchState">Estado</label>
+            <label for="launchState">
+
+              Estado
+
+            </label>
 
             <input
               id="launchState"
@@ -743,10 +1551,15 @@ async function abrirLanzamiento(id = null) {
 
     document.body.append(dialog);
 
+
+    /* MODO SOLO LECTURA */
+
     if (!editable) {
 
       dialog.querySelectorAll(
+
         "input, textarea, select"
+
       ).forEach(element => {
 
         element.disabled = true;
@@ -755,23 +1568,42 @@ async function abrirLanzamiento(id = null) {
 
     }
 
+
+    /* EVENTOS DEL FORMULARIO */
+
     $("cancelLaunch").onclick = () => {
 
-      if (!LAN.saving) dialog.close();
+      if (!LAN.saving) {
+
+        dialog.close();
+
+      }
 
     };
 
-    dialog.addEventListener("cancel", event => {
+    dialog.addEventListener(
 
-      if (LAN.saving) event.preventDefault();
+      "cancel",
 
-    });
+      event => {
 
-    dialog.addEventListener("close", () => {
+        if (LAN.saving) {
 
-      dialog.remove();
+          event.preventDefault();
 
-    });
+        }
+
+      }
+
+    );
+
+    dialog.addEventListener(
+
+      "close",
+
+      () => dialog.remove()
+
+    );
 
     $("launchForm").onsubmit = event => {
 
@@ -782,10 +1614,16 @@ async function abrirLanzamiento(id = null) {
         guardarLanzamiento(
 
           id,
+
           cliente.id_cliente,
+
           dialog,
+
           workspace,
-          session
+
+          session,
+
+          context
 
         );
 
@@ -797,7 +1635,19 @@ async function abrirLanzamiento(id = null) {
 
   } catch (error) {
 
-    if (lanVigente(request, workspace, session)) {
+    if (
+
+      lanVigente(
+        request,
+        workspace,
+        session
+      ) &&
+
+      dialogRequest === LAN.dialogRequest &&
+
+      context === lanContextKey()
+
+    ) {
 
       notify(error.message, true);
 
@@ -808,23 +1658,168 @@ async function abrirLanzamiento(id = null) {
 }
 
 
-async function guardarLanzamiento(
-  id,
+/* =========================================
+   ACTUALIZAR REGISTRO EN MEMORIA
+========================================= */
+
+function lanActualizarRegistro(
+  registro,
   cliente,
-  dialog,
-  workspace,
-  session
+  id = null
 ) {
 
   if (
-    LAN.saving ||
-    !lanPuedeEditar() ||
-    workspace !== APP.workspaceId ||
-    session !== sessionVersion
-  ) return;
 
-  const button = $("saveLaunch");
-  const status = $("launchFormStatus");
+    !registro ||
+
+    !registro.id_lanzamiento ||
+
+    registro.id_cliente !== cliente ||
+
+    !registro.nombre ||
+
+    !registro.id_tipo_lanzamiento ||
+
+    !registro.estado ||
+
+    (id && registro.id_lanzamiento !== id)
+
+  ) {
+
+    return false;
+
+  }
+
+  const key = lanCacheKey(cliente);
+
+  const cached = LAN.cache.get(key);
+
+  if (!cached) {
+
+    return false;
+
+  }
+
+  const registros = cached.registros.map(
+
+    r => ({ ...r })
+
+  );
+
+  const index = registros.findIndex(
+
+    r => r.id_lanzamiento ===
+
+      registro.id_lanzamiento
+
+  );
+
+  if (index >= 0) {
+
+    registros[index] = {
+
+      ...registros[index],
+
+      ...registro
+
+    };
+
+  } else {
+
+    registros.push(registro);
+
+  }
+
+
+  /*
+   * Conservar la fecha de la última consulta
+   * general para no extender artificialmente
+   * la vigencia de los demás registros.
+   */
+
+  lanGuardarCache(
+
+    cliente,
+
+    registros,
+
+    cached.timestamp
+
+  );
+
+  if (LAN.cliente === cliente) {
+
+    LAN.registros = registros;
+
+  }
+
+  return true;
+
+}
+
+
+/* =========================================
+   GUARDAR LANZAMIENTO
+   SIN RECARGAR EL WORKSPACE
+========================================= */
+
+async function guardarLanzamiento(
+
+  id,
+
+  cliente,
+
+  dialog,
+
+  workspace,
+
+  session,
+
+  context
+
+) {
+
+  if (
+
+    LAN.saving ||
+
+    APP.saving ||
+
+    !lanPuedeEditar() ||
+
+    workspace !== APP.workspaceId ||
+
+    session !== sessionVersion ||
+
+    context !== lanContextKey() ||
+
+    cliente !== LAN.cliente ||
+
+    !dialog.isConnected
+
+  ) {
+
+    return;
+
+  }
+
+  const button = dialog.querySelector(
+
+    "#saveLaunch"
+
+  );
+
+  const status = dialog.querySelector(
+
+    "#launchFormStatus"
+
+  );
+
+  const cancel = dialog.querySelector(
+
+    "#cancelLaunch"
+
+  );
 
   const datos = {
 
@@ -845,14 +1840,26 @@ async function guardarLanzamiento(
   };
 
   if (id) {
+
     datos.id_lanzamiento = id;
+
   }
 
   status.hidden = true;
 
-  if (!datos.nombre || !datos.id_tipo_lanzamiento) {
+
+  /* VALIDACIONES */
+
+  if (
+
+    !datos.nombre ||
+
+    !datos.id_tipo_lanzamiento
+
+  ) {
 
     status.textContent =
+
       "Completa los campos obligatorios.";
 
     status.hidden = false;
@@ -862,12 +1869,17 @@ async function guardarLanzamiento(
   }
 
   if (
+
     datos.fecha_inicio &&
+
     datos.fecha_fin &&
+
     datos.fecha_fin < datos.fecha_inicio
+
   ) {
 
     status.textContent =
+
       "La fecha final no puede ser anterior a la inicial.";
 
     status.hidden = false;
@@ -876,70 +1888,225 @@ async function guardarLanzamiento(
 
   }
 
+
+  /* BLOQUEAR FORMULARIO */
+
   LAN.saving = true;
 
   button.disabled = true;
+
   button.textContent = "Guardando...";
 
-  $("cancelLaunch").disabled = true;
+  cancel.disabled = true;
+
+  lanActualizarBotonNuevo();
+
+  let sincronizar = false;
+
 
   try {
 
-    await workspaceAPI(
+    /* GUARDAR EN BACKEND */
+
+    const result = await workspaceAPI(
 
       id
+
         ? "lanzamientos.actualizar"
+
         : "lanzamientos.crear",
 
       datos
 
     );
 
-    if (
-      session !== sessionVersion ||
-      workspace !== APP.workspaceId
-    ) return;
 
-    if (dialog.open) dialog.close();
+    /* VALIDAR CONTEXTO */
+
+    if (
+
+      session !== sessionVersion ||
+
+      workspace !== APP.workspaceId ||
+
+      context !== lanContextKey()
+
+    ) {
+
+      return;
+
+    }
+
+
+    /* RECUPERAR REGISTRO GUARDADO */
+
+    const registro =
+
+      result?.lanzamiento || result;
+
+
+    /* ACTUALIZAR MEMORIA */
+
+    const actualizado = lanActualizarRegistro(
+
+      registro,
+
+      cliente,
+
+      id
+
+    );
+
+
+    /* ACTUALIZAR MÉTRICAS */
+
+    if (!id) {
+
+      updateSummaryMetric(
+
+        "lanzamientos",
+
+        1
+
+      );
+
+    }
+
+
+    /* CERRAR FORMULARIO */
+
+    if (dialog.open) {
+
+      dialog.close();
+
+    }
+
+
+    /* NOTIFICAR */
 
     notify(
 
       id
+
         ? "Lanzamiento actualizado correctamente."
+
         : "Lanzamiento registrado correctamente."
 
     );
 
-    APP.page = "lanzamientos";
 
-    await loadWorkspace();
+    /* ACTUALIZAR INTERFAZ */
+
+    if (actualizado) {
+
+      lanActualizarFiltros();
+
+      renderTablaLanzamientos();
+
+      console.debug(
+
+        "[Automation Hub Lanzamientos]",
+
+        "Registro actualizado en memoria",
+
+        "Sin recargar workspace"
+
+      );
+
+    } else {
+
+      /*
+       * Si la respuesta no contiene el registro
+       * completo, consultar únicamente la lista
+       * de lanzamientos del cliente.
+       */
+
+      lanInvalidarCache(cliente);
+
+      sincronizar = true;
+
+    }
 
   } catch (error) {
 
     if (
+
       session === sessionVersion &&
+
       workspace === APP.workspaceId &&
+
+      context === lanContextKey() &&
+
       dialog.isConnected
+
     ) {
 
       status.textContent = error.message;
+
       status.hidden = false;
 
     }
 
   } finally {
 
-    LAN.saving = false;
+    if (
 
-    if (dialog.isConnected) {
+      session === sessionVersion &&
 
-      button.disabled = false;
-      button.textContent = "Guardar lanzamiento";
+      workspace === APP.workspaceId &&
 
-      $("cancelLaunch").disabled = false;
+      context === lanContextKey()
+
+    ) {
+
+      LAN.saving = false;
+
+      if (dialog.isConnected) {
+
+        button.disabled = false;
+
+        button.textContent =
+
+          "Guardar lanzamiento";
+
+        cancel.disabled = false;
+
+      }
+
+      lanActualizarBotonNuevo();
 
     }
 
   }
 
+
+  /* SINCRONIZACIÓN DE RESPALDO */
+
+  if (
+
+    sincronizar &&
+
+    session === sessionVersion &&
+
+    workspace === APP.workspaceId &&
+
+    context === lanContextKey() &&
+
+    APP.page === "lanzamientos" &&
+
+    LAN.cliente === cliente
+
+  ) {
+
+    await cargarLanzamientos(true);
+
+  }
+
 }
+
+
+/* =========================================
+   FIN DE LANZAMIENTOS.JS
+   AUTOMATION HUB
+   ETAPA 3C.1
+========================================= */
