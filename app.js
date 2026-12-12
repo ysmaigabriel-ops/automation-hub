@@ -4,7 +4,7 @@
  * APP.JS
  *
  * Etapa 3C.1
- * Optimización de rendimiento
+ * Optimización de rendimiento y seguridad
  * Compatible con Backend V4
  *
  * Módulos:
@@ -68,14 +68,19 @@ const PAGES = {
 function escapeHTML(value) {
 
   return String(value ?? "").replace(
+
     /[&<>"']/g,
+
     c => ({
+
       "&": "&amp;",
       "<": "&lt;",
       ">": "&gt;",
       '"': "&quot;",
       "'": "&#39;"
+
     })[c]
+
   );
 
 }
@@ -136,9 +141,16 @@ function clearWorkspaceMemory() {
 }
 
 
+/* =========================================
+   LIMPIEZA DEL MÓDULO DE LANZAMIENTOS
+   SEGURIDAD Y AISLAMIENTO DE CACHÉ
+========================================= */
+
 function resetLaunchModule() {
 
   LAN.request++;
+
+  LAN.dialogRequest++;
 
   LAN.tipos = [];
 
@@ -147,6 +159,12 @@ function resetLaunchModule() {
   LAN.cliente = "";
 
   LAN.saving = false;
+
+  LAN.loading = false;
+
+  LAN.cache.clear();
+
+  LAN.cacheContext = "";
 
   const dialog = $("launchDialog");
 
@@ -410,6 +428,14 @@ async function loadWorkspace() {
   const inicio = performance.now();
 
   LAN.request++;
+
+  LAN.dialogRequest++;
+
+  LAN.loading = false;
+
+  LAN.cache.clear();
+
+  LAN.cacheContext = "";
 
   APP.loading = true;
 
@@ -730,6 +756,10 @@ function navigate(page) {
   if (page !== "lanzamientos") {
 
     LAN.request++;
+
+    LAN.dialogRequest++;
+
+    LAN.loading = false;
 
     const dialog = $("launchDialog");
 
@@ -1990,6 +2020,7 @@ window.addEventListener("load", () => {
 
 /* =========================================
    FIN DE APP.JS
+
    AUTOMATION HUB
    ETAPA 3C.1
 ========================================= */
