@@ -3,12 +3,13 @@
  * AUTOMATION HUB
  * APP.JS
  *
- * Etapa 3D
+ * Etapa 3E
  * Optimización de rendimiento y seguridad
- * Compatible con Backend V5
+ * Compatible con Backend V6
  *
  * Módulos:
- * Dashboard, Clientes, Lanzamientos y Campañas
+ * Dashboard, Clientes, Lanzamientos,
+ * Campañas y Publicaciones
  */
 
 
@@ -118,18 +119,34 @@ function appContextValid(context) {
    ESTADO GLOBAL DE GUARDADO
 ========================================= */
 
-function appIsSaving() {
+function appModulesSaving() {
 
   return Boolean(
-
-    APP.saving ||
 
     LAN.saving ||
 
     (
       typeof CAM !== "undefined" &&
       CAM.saving
+    ) ||
+
+    (
+      typeof PUB !== "undefined" &&
+      PUB.saving
     )
+
+  );
+
+}
+
+
+function appIsSaving() {
+
+  return Boolean(
+
+    APP.saving ||
+
+    appModulesSaving()
 
   );
 
@@ -169,6 +186,18 @@ function clearWorkspaceMemory() {
     resetCampaignModule();
 
   }
+
+  if (
+
+    typeof resetPublicationModule === "function"
+
+  ) {
+
+    resetPublicationModule();
+
+  }
+
+  $("pub-notification")?.remove();
 
 }
 
@@ -441,7 +470,7 @@ async function startApp(user, workspaces) {
 
 /* =========================================
    CARGA UNIFICADA DEL WORKSPACE
-   BACKEND V5
+   BACKEND V6
 ========================================= */
 
 async function loadWorkspace() {
@@ -452,16 +481,7 @@ async function loadWorkspace() {
 
   }
 
-  if (
-
-    LAN.saving ||
-
-    (
-      typeof CAM !== "undefined" &&
-      CAM.saving
-    )
-
-  ) {
+  if (appModulesSaving()) {
 
     notify(
 
@@ -510,6 +530,19 @@ async function loadWorkspace() {
   ) {
 
     resetCampaignModule();
+
+  }
+
+
+  /* INVALIDAR PUBLICACIONES */
+
+  if (
+
+    typeof resetPublicationModule === "function"
+
+  ) {
+
+    resetPublicationModule();
 
   }
 
@@ -814,6 +847,16 @@ function upsertClientMemory(client) {
 
   }
 
+  if (
+
+    typeof invalidatePublicationCache === "function"
+
+  ) {
+
+    invalidatePublicationCache();
+
+  }
+
   return true;
 
 }
@@ -848,16 +891,7 @@ function navigate(page) {
 
     }
 
-    if (
-
-      LAN.saving ||
-
-      (
-        typeof CAM !== "undefined" &&
-        CAM.saving
-      )
-
-    ) {
+    if (appModulesSaving()) {
 
       return;
 
@@ -910,6 +944,31 @@ function navigate(page) {
       dialog.remove();
 
     }
+
+  }
+
+
+  /* SALIR DEL MÓDULO DE PUBLICACIONES */
+
+  if (
+
+    page !== "publicaciones" &&
+
+    typeof PUB !== "undefined"
+
+  ) {
+
+    PUB.requestId++;
+
+    PUB.dialogRequest++;
+
+    PUB.loading = false;
+
+    PUB.editing = null;
+
+    $("pub-dialog")?.remove();
+
+    $("pub-notification")?.remove();
 
   }
 
@@ -974,6 +1033,28 @@ function navigate(page) {
       ) {
 
         renderCampanas();
+
+      } else {
+
+        renderPending(page);
+
+      }
+
+      break;
+
+    case "publicaciones":
+
+      if (
+
+        typeof renderPublicaciones === "function"
+
+      ) {
+
+        renderPublicaciones(
+
+          $("pageContent")
+
+        );
 
       } else {
 
@@ -1163,6 +1244,14 @@ function renderDashboard() {
 
         </button>
 
+        <button
+          class="button secondary"
+          id="quickPublications">
+
+          ▤ Publicaciones
+
+        </button>
+
       </div>
 
     </div>
@@ -1266,6 +1355,9 @@ function renderDashboard() {
 
   $("quickCampaigns").onclick =
     () => navigate("campanas");
+
+  $("quickPublications").onclick =
+    () => navigate("publicaciones");
 
   $("viewClients").onclick =
     () => navigate("clientes");
@@ -2084,6 +2176,18 @@ window.addEventListener("load", () => {
 
   $("logoutButton").onclick = () => {
 
+    if (appIsSaving()) {
+
+      notify(
+
+        "Espera a que termine el guardado."
+
+      );
+
+      return;
+
+    }
+
     logout();
 
   };
@@ -2226,6 +2330,6 @@ window.addEventListener("load", () => {
    FIN DE APP.JS
 
    AUTOMATION HUB
-   ETAPA 3D
-   BACKEND V5
+   ETAPA 3E
+   BACKEND V6
 ========================================= */
