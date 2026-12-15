@@ -1959,171 +1959,41 @@ async function guardarLanzamiento(
     );
 
 
-    /* =====================================
-       INVALIDAR CACHÉ DE CAMPAÑAS
-       INTEGRACIÓN BACKEND V5
-    ===================================== */
+   
+/* =====================================
+   INVALIDAR CACHÉ DE MÓDULOS RELACIONADOS
+   INTEGRACIÓN BACKEND V6
+===================================== */
 
-    if (typeof camInvalidarCache === "function") {
+if (typeof camInvalidarCache === "function") {
 
-      camInvalidarCache(cliente);
+  camInvalidarCache(cliente);
 
-      console.debug(
+  console.debug(
 
-        "[Automation Hub Lanzamientos]",
+    "[Automation Hub Lanzamientos]",
 
-        "Caché de Campañas invalidada",
+    "Caché de Campañas invalidada",
 
-        cliente
+    cliente
 
-      );
+  );
 
-    }
+}
 
+if (typeof invalidatePublicationCache === "function") {
 
-    /* ACTUALIZAR MÉTRICAS */
+  invalidatePublicationCache();
 
-    if (!id) {
+  console.debug(
 
-      updateSummaryMetric(
+    "[Automation Hub Lanzamientos]",
 
-        "lanzamientos",
+    "Caché de Publicaciones invalidada",
 
-        1
+    cliente
 
-      );
-
-    }
-
-
-    /* CERRAR FORMULARIO */
-
-    if (dialog.open) {
-
-      dialog.close();
-
-    }
-
-
-    /* NOTIFICAR */
-
-    notify(
-
-      id
-
-        ? "Lanzamiento actualizado correctamente."
-
-        : "Lanzamiento registrado correctamente."
-
-    );
-
-
-    /* ACTUALIZAR INTERFAZ */
-
-    if (actualizado) {
-
-      lanActualizarFiltros();
-
-      renderTablaLanzamientos();
-
-      console.debug(
-
-        "[Automation Hub Lanzamientos]",
-
-        "Registro actualizado en memoria",
-
-        "Sin recargar workspace"
-
-      );
-
-    } else {
-
-      /*
-       * Si la respuesta no contiene el registro
-       * completo, consultar únicamente la lista
-       * de lanzamientos del cliente.
-       */
-
-      lanInvalidarCache(cliente);
-
-      sincronizar = true;
-
-    }
-
-  } catch (error) {
-
-    if (
-
-      session === sessionVersion &&
-
-      workspace === APP.workspaceId &&
-
-      context === lanContextKey() &&
-
-      dialog.isConnected
-
-    ) {
-
-      status.textContent = error.message;
-
-      status.hidden = false;
-
-    }
-
-  } finally {
-
-    if (
-
-      session === sessionVersion &&
-
-      workspace === APP.workspaceId &&
-
-      context === lanContextKey()
-
-    ) {
-
-      LAN.saving = false;
-
-      if (dialog.isConnected) {
-
-        button.disabled = false;
-
-        button.textContent =
-
-          "Guardar lanzamiento";
-
-        cancel.disabled = false;
-
-      }
-
-      lanActualizarBotonNuevo();
-
-    }
-
-  }
-
-
-  /* SINCRONIZACIÓN DE RESPALDO */
-
-  if (
-
-    sincronizar &&
-
-    session === sessionVersion &&
-
-    workspace === APP.workspaceId &&
-
-    context === lanContextKey() &&
-
-    APP.page === "lanzamientos" &&
-
-    LAN.cliente === cliente
-
-  ) {
-
-    await cargarLanzamientos(true);
-
-  }
+  );
 
 }
 
