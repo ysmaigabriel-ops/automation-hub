@@ -3,13 +3,15 @@
  * AUTOMATION HUB
  * APP.JS
  *
- * Etapa 3E
+ * Etapa 3F
  * Optimización de rendimiento y seguridad
- * Compatible con Backend V6
+ * Compatible con Backend V7
+ * Esquema V2.1
  *
  * Módulos:
  * Dashboard, Clientes, Lanzamientos,
- * Campañas y Publicaciones
+ * Campañas, Publicaciones,
+ * Lógicas de automatización y Editor visual.
  */
 
 
@@ -52,7 +54,7 @@ const PAGES = {
   lanzamientos: "Lanzamientos",
   campanas: "Campañas",
   publicaciones: "Publicaciones",
-  automatizaciones: "Automatizaciones",
+  automatizaciones: "Lógicas de automatización",
   disparadores: "Disparadores",
   mensajes: "Mensajes",
   etiquetas: "Etiquetas",
@@ -133,6 +135,16 @@ function appModulesSaving() {
     (
       typeof PUB !== "undefined" &&
       PUB.saving
+    ) ||
+
+    (
+      typeof LOG !== "undefined" &&
+      LOG.saving
+    ) ||
+
+    (
+      typeof ED !== "undefined" &&
+      ED.saving
     )
 
   );
@@ -149,6 +161,57 @@ function appIsSaving() {
     appModulesSaving()
 
   );
+
+}
+
+
+/* =========================================
+   PROTECCIÓN DEL EDITOR VISUAL
+========================================= */
+
+function appEditorOpen() {
+
+  return Boolean(
+
+    typeof ED !== "undefined" &&
+
+    ED.id
+
+  );
+
+}
+
+
+function appCanLeaveEditor() {
+
+  if (!appEditorOpen()) {
+
+    return true;
+
+  }
+
+  if (typeof editorCanLeave === "function") {
+
+    return editorCanLeave();
+
+  }
+
+  return true;
+
+}
+
+
+function appResetEditor() {
+
+  if (
+
+    typeof resetLogicEditor === "function"
+
+  ) {
+
+    resetLogicEditor();
+
+  }
 
 }
 
@@ -197,7 +260,21 @@ function clearWorkspaceMemory() {
 
   }
 
+  appResetEditor();
+
+  if (
+
+    typeof resetLogicModule === "function"
+
+  ) {
+
+    resetLogicModule();
+
+  }
+
   $("pub-notification")?.remove();
+
+  $("logNotification")?.remove();
 
 }
 
@@ -470,7 +547,7 @@ async function startApp(user, workspaces) {
 
 /* =========================================
    CARGA UNIFICADA DEL WORKSPACE
-   BACKEND V6
+   BACKEND V7
 ========================================= */
 
 async function loadWorkspace() {
@@ -493,11 +570,21 @@ async function loadWorkspace() {
 
   }
 
+  if (!appCanLeaveEditor()) {
+
+    return;
+
+  }
+
   const request = ++APP.requestId;
+
+  APP.workspaceGeneration++;
 
   const context = appContext();
 
   const inicio = performance.now();
+
+  apiClearPending();
 
 
   /* INVALIDAR LANZAMIENTOS */
@@ -547,6 +634,21 @@ async function loadWorkspace() {
   }
 
 
+  /* INVALIDAR EDITOR Y LÓGICAS */
+
+  appResetEditor();
+
+  if (
+
+    typeof resetLogicModule === "function"
+
+  ) {
+
+    resetLogicModule();
+
+  }
+
+
   /* LIMPIAR INFORMACIÓN ANTERIOR */
 
   APP.loading = true;
@@ -586,8 +688,6 @@ async function loadWorkspace() {
   setConnection("loading");
 
   try {
-
-    /* UNA ÚNICA SOLICITUD AL BACKEND */
 
     const result = await apiCargarWorkspace();
 
@@ -784,6 +884,72 @@ function updateSummaryMetric(key, delta) {
 
 
 /* =========================================
+   SINCRONIZAR MÉTRICAS DE LÓGICAS
+   CLIENTE ÚNICO
+========================================= */
+
+function syncLogicSummary() {
+
+  if (
+
+    !APP.summary ||
+
+    typeof LOG === "undefined" ||
+
+    !LOG.ready ||
+
+    !Array.isArray(LOG.registros) ||
+
+    LOG.workspaceId !== APP.workspaceId
+
+  ) {
+
+    return;
+
+  }
+
+  /*
+   * Solo sincronizar el total global cuando
+   * el workspace tiene exactamente un cliente.
+   */
+
+  if (APP.clients.length !== 1) {
+
+    return;
+
+  }
+
+  if (
+
+    APP.clients[0].id_cliente !== LOG.clienteId
+
+  ) {
+
+    return;
+
+  }
+
+  APP.summary.automatizaciones =
+    LOG.registros.length;
+
+  APP.summary.automatizaciones_activas =
+    LOG.registros.filter(
+
+      a => a.estado === "activo"
+
+    ).length;
+
+  APP.summary.automatizaciones_borrador =
+    LOG.registros.filter(
+
+      a => a.estado === "borrador"
+
+    ).length;
+
+}
+
+
+/* =========================================
    ACTUALIZAR CLIENTE EN MEMORIA
 ========================================= */
 
@@ -857,6 +1023,16 @@ function upsertClientMemory(client) {
 
   }
 
+  if (
+
+    typeof invalidateLogicCache === "function"
+
+  ) {
+
+    invalidateLogicCache();
+
+  }
+
   return true;
 
 }
@@ -896,6 +1072,21 @@ function navigate(page) {
       return;
 
     }
+
+  }
+
+
+  /* PROTEGER CAMBIOS DEL EDITOR */
+
+  if (appEditorOpen()) {
+
+    if (!appCanLeaveEditor()) {
+
+      return;
+
+    }
+
+    appResetEditor();
 
   }
 
@@ -969,6 +1160,57 @@ function navigate(page) {
     $("pub-dialog")?.remove();
 
     $("pub-notification")?.remove();
+
+  }
+
+
+  /* SALIR DEL MÓDULO DE LÓGICAS */
+
+  if (
+
+    page !== "automatizaciones" &&
+
+    typeof LOG !== "undefined"
+
+  ) {
+
+    syncLogicSummary();
+
+    LOG.requestId++;
+
+    LOG.loading = false;
+
+    if (
+
+      typeof logCloseDialog === "function"
+
+    ) {
+
+      logCloseDialog(true);
+
+    }
+
+    $("logNotification")?.remove();
+
+  }
+
+
+  /* INVALIDAR REFERENCIAS DE OTROS MÓDULOS
+     AL REGRESAR A LA BIBLIOTECA */
+
+  if (
+
+    page === "automatizaciones" &&
+
+    ["lanzamientos", "campanas", "publicaciones"]
+
+      .includes(APP.page) &&
+
+    typeof invalidateLogicCache === "function"
+
+  ) {
+
+    invalidateLogicCache();
 
   }
 
@@ -1064,6 +1306,28 @@ function navigate(page) {
 
       break;
 
+    case "automatizaciones":
+
+      if (
+
+        typeof renderLogicas === "function"
+
+      ) {
+
+        renderLogicas(
+
+          $("pageContent")
+
+        );
+
+      } else {
+
+        renderPending(page);
+
+      }
+
+      break;
+
     default:
 
       renderPending(page);
@@ -1114,6 +1378,8 @@ function metric(label, value, icon) {
 
 function renderDashboard() {
 
+  syncLogicSummary();
+
   const s = APP.summary;
 
   if (!s) {
@@ -1160,7 +1426,7 @@ function renderDashboard() {
     <div class="metrics">
 
       ${metric(
-        "Automatizaciones",
+        "Lógicas de automatización",
         s.automatizaciones,
         "⌘"
       )}
@@ -1196,13 +1462,13 @@ function renderDashboard() {
       )}
 
       ${metric(
-        "Flujos activos",
+        "Lógicas activas",
         s.automatizaciones_activas,
         "✓"
       )}
 
       ${metric(
-        "Flujos en borrador",
+        "Lógicas en borrador",
         s.automatizaciones_borrador,
         "✎"
       )}
@@ -1249,6 +1515,14 @@ function renderDashboard() {
           id="quickPublications">
 
           ▤ Publicaciones
+
+        </button>
+
+        <button
+          class="button secondary"
+          id="quickLogics">
+
+          ⌘ Lógicas de automatización
 
         </button>
 
@@ -1358,6 +1632,9 @@ function renderDashboard() {
 
   $("quickPublications").onclick =
     () => navigate("publicaciones");
+
+  $("quickLogics").onclick =
+    () => navigate("automatizaciones");
 
   $("viewClients").onclick =
     () => navigate("clientes");
@@ -1977,6 +2254,8 @@ async function saveClient(event) {
   $("saveClientButton").textContent =
     "Guardando cliente...";
 
+  let necesitaSincronizacion = false;
+
   try {
 
     const result = await workspaceAPI(
@@ -2053,13 +2332,7 @@ async function saveClient(event) {
 
     } else {
 
-      /*
-       * Respaldo de seguridad:
-       * si el backend no devuelve el registro
-       * completo, sincronizar desde Google Sheets.
-       */
-
-      await loadWorkspace();
+      necesitaSincronizacion = true;
 
     }
 
@@ -2090,6 +2363,23 @@ async function saveClient(event) {
         "Guardar cliente";
 
     }
+
+  }
+
+  /*
+   * Ejecutar la sincronización después de
+   * liberar el estado de guardado.
+   */
+
+  if (
+
+    necesitaSincronizacion &&
+
+    appContextValid(context)
+
+  ) {
+
+    await loadWorkspace();
 
   }
 
@@ -2188,6 +2478,12 @@ window.addEventListener("load", () => {
 
     }
 
+    if (!appCanLeaveEditor()) {
+
+      return;
+
+    }
+
     logout();
 
   };
@@ -2236,6 +2532,15 @@ window.addEventListener("load", () => {
         true
 
       );
+
+      return;
+
+    }
+
+    if (!appCanLeaveEditor()) {
+
+      event.target.value =
+        APP.workspaceId;
 
       return;
 
@@ -2330,6 +2635,7 @@ window.addEventListener("load", () => {
    FIN DE APP.JS
 
    AUTOMATION HUB
-   ETAPA 3E
-   BACKEND V6
+   ETAPA 3F
+   BACKEND V7
+   ESQUEMA V2.1
 ========================================= */
