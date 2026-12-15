@@ -3,11 +3,11 @@
    AUTOMATION HUB
    STYLES.CSS
 
-   Etapa 3D
-   Compatible con Backend V5
+   Etapa 3E
+   Compatible con Backend V6
 
-   Dashboard, Clientes, Lanzamientos
-   y Campañas
+   Dashboard, Clientes, Lanzamientos,
+   Campañas y Publicaciones
 ========================================= */
 
 
@@ -603,9 +603,6 @@ h2 {
 
 }
 
-
-/* BOTONES DE ACCIONES */
-
 .button.danger {
 
   background: #fff;
@@ -879,7 +876,6 @@ h2 {
 
 /* =========================================
    SINCRONIZACIÓN
-   LANZAMIENTOS Y CAMPAÑAS
 ========================================= */
 
 .launch-sync-status,
@@ -1086,9 +1082,6 @@ tbody tr:last-child td {
 
 }
 
-
-/* ACTIVO */
-
 .state.active {
 
   color: var(--success);
@@ -1096,9 +1089,6 @@ tbody tr:last-child td {
   background: #dcfce7;
 
 }
-
-
-/* BORRADOR */
 
 .state.draft {
 
@@ -1108,9 +1098,6 @@ tbody tr:last-child td {
 
 }
 
-
-/* PAUSADO */
-
 .state.paused {
 
   color: #92400e;
@@ -1119,9 +1106,6 @@ tbody tr:last-child td {
 
 }
 
-
-/* INACTIVO */
-
 .state.inactive {
 
   color: #991b1b;
@@ -1129,9 +1113,6 @@ tbody tr:last-child td {
   background: #fee2e2;
 
 }
-
-
-/* ARCHIVADO */
 
 .state.archived {
 
@@ -1413,9 +1394,6 @@ dialog::backdrop {
 
 }
 
-
-/* EVITAR DIVISIÓN EXCESIVA DEL TIPO */
-
 #launchTable td:nth-child(2) {
 
   min-width: 160px;
@@ -1444,11 +1422,7 @@ dialog::backdrop {
 
 /* =========================================
    MÓDULO DE CAMPAÑAS
-   ETAPA 3D
 ========================================= */
-
-
-/* FILTROS */
 
 #campaignClient {
 
@@ -1497,7 +1471,7 @@ dialog::backdrop {
 }
 
 
-/* TABLA */
+/* TABLA DE CAMPAÑAS */
 
 #campaignTable table {
 
@@ -1602,19 +1576,1028 @@ dialog::backdrop {
 
 
 /* =========================================
+   MÓDULO DE PUBLICACIONES
+   ETAPA 3E
+   BACKEND V6
+========================================= */
+
+.pub-page {
+
+  width: 100%;
+
+  min-width: 0;
+
+}
+
+
+/* =========================================
+   PUBLICACIONES - ENCABEZADO
+========================================= */
+
+.pub-heading {
+
+  display: flex;
+
+  align-items: center;
+  justify-content: space-between;
+
+  flex-wrap: wrap;
+
+  gap: 16px;
+
+  margin-bottom: 24px;
+
+}
+
+.pub-heading h1 {
+
+  font-size: 28px;
+
+  letter-spacing: -.8px;
+
+  margin-bottom: 8px;
+
+}
+
+.pub-heading p {
+
+  color: var(--muted);
+
+  margin-bottom: 0;
+
+  line-height: 1.6;
+
+}
+
+
+/* =========================================
+   PUBLICACIONES - BOTONES
+========================================= */
+
+.pub-button {
+
+  display: inline-flex;
+
+  align-items: center;
+  justify-content: center;
+
+  gap: 8px;
+
+  padding: 11px 16px;
+
+  background: var(--white);
+
+  color: var(--text);
+
+  border: 1px solid var(--border);
+
+  border-radius: 8px;
+
+  font-weight: 600;
+
+  white-space: nowrap;
+
+  transition:
+    background-color .15s ease,
+    border-color .15s ease;
+
+}
+
+.pub-button:hover:not(:disabled) {
+
+  background: #f1f5f9;
+
+}
+
+.pub-button-primary {
+
+  background: var(--primary);
+
+  color: var(--white);
+
+  border-color: var(--primary);
+
+}
+
+.pub-button-primary:hover:not(:disabled) {
+
+  background: var(--primary-hover);
+
+  border-color: var(--primary-hover);
+
+}
+
+.pub-button:disabled {
+
+  opacity: .55;
+
+  cursor: not-allowed;
+
+}
+
+
+/* =========================================
+   PUBLICACIONES - CONTEXTO DEL CLIENTE
+========================================= */
+
+.pub-context {
+
+  display: flex;
+
+  align-items: flex-end;
+  justify-content: space-between;
+
+  flex-wrap: wrap;
+
+  gap: 16px;
+
+  padding: 20px;
+
+  margin-bottom: 20px;
+
+  background: var(--white);
+
+  border: 1px solid var(--border);
+
+  border-radius: var(--radius);
+
+}
+
+.pub-context .pub-field {
+
+  min-width: 220px;
+
+  max-width: 100%;
+
+  margin-bottom: 0;
+
+}
+
+.pub-refresh {
+
+  display: flex;
+
+  align-items: center;
+
+  flex-wrap: wrap;
+
+  gap: 14px;
+
+}
+
+#pub-source {
+
+  color: var(--muted);
+
+  font-size: 11px;
+
+  line-height: 1.5;
+
+  font-variant-numeric: tabular-nums;
+
+}
+
+#pub-source:not(:empty)::before {
+
+  content: "";
+
+  display: inline-block;
+
+  width: 6px;
+
+  height: 6px;
+
+  border-radius: 50%;
+
+  background: var(--primary);
+
+  margin-right: 7px;
+
+}
+
+
+/* =========================================
+   PUBLICACIONES - MÉTRICAS
+========================================= */
+
+.pub-metrics {
+
+  display: grid;
+
+  grid-template-columns:
+    repeat(3, minmax(0, 1fr));
+
+  gap: 16px;
+
+  margin-bottom: 24px;
+
+}
+
+.pub-metric {
+
+  display: flex;
+
+  flex-direction: column;
+
+  gap: 10px;
+
+  padding: 22px;
+
+  min-width: 0;
+
+  background: var(--white);
+
+  border: 1px solid var(--border);
+
+  border-radius: var(--radius);
+
+}
+
+.pub-metric span {
+
+  font-size: 13px;
+
+  color: var(--muted);
+
+  line-height: 1.5;
+
+}
+
+.pub-metric strong {
+
+  font-size: 32px;
+
+  font-weight: 700;
+
+  letter-spacing: -1px;
+
+  font-variant-numeric: tabular-nums;
+
+  color: var(--text);
+
+}
+
+.pub-metric:nth-child(2) strong {
+
+  color: var(--success);
+
+}
+
+.pub-metric:nth-child(3) strong {
+
+  color: var(--muted);
+
+}
+
+
+/* =========================================
+   PUBLICACIONES - PANEL PRINCIPAL
+========================================= */
+
+.pub-panel {
+
+  padding: 22px;
+
+  min-width: 0;
+
+  margin-bottom: 20px;
+
+  background: var(--white);
+
+  border: 1px solid var(--border);
+
+  border-radius: var(--radius);
+
+}
+
+
+/* =========================================
+   PUBLICACIONES - FILTROS LOCALES
+========================================= */
+
+.pub-filters {
+
+  display: flex;
+
+  align-items: center;
+
+  flex-wrap: wrap;
+
+  gap: 12px;
+
+  margin-bottom: 20px;
+
+}
+
+.pub-filters input,
+.pub-filters select {
+
+  min-width: 140px;
+
+  max-width: 100%;
+
+}
+
+#pub-search {
+
+  flex: 1 1 220px;
+
+  min-width: 180px;
+
+}
+
+#pub-filter-launch,
+#pub-filter-campaign {
+
+  flex: 1 1 170px;
+
+}
+
+#pub-filter-platform,
+#pub-filter-state {
+
+  flex: 1 1 140px;
+
+}
+
+
+/* =========================================
+   PUBLICACIONES - TABLA
+========================================= */
+
+.pub-table-scroll {
+
+  width: 100%;
+
+  overflow-x: auto;
+
+}
+
+.pub-table {
+
+  width: 100%;
+
+  min-width: 950px;
+
+  border-collapse: collapse;
+
+  text-align: left;
+
+}
+
+.pub-table th {
+
+  padding: 15px 12px;
+
+  background: #f8fafc;
+
+  color: var(--muted);
+
+  font-size: 11px;
+
+  text-transform: uppercase;
+
+  letter-spacing: .6px;
+
+  white-space: nowrap;
+
+}
+
+.pub-table td {
+
+  padding: 15px 12px;
+
+  vertical-align: middle;
+
+  border-bottom: 1px solid var(--border);
+
+  line-height: 1.5;
+
+  overflow-wrap: anywhere;
+
+}
+
+.pub-table td:first-child {
+
+  min-width: 220px;
+
+  max-width: 320px;
+
+}
+
+.pub-table td:nth-child(4) {
+
+  min-width: 180px;
+
+}
+
+.pub-table td:nth-child(5) {
+
+  white-space: nowrap;
+
+  font-variant-numeric: tabular-nums;
+
+}
+
+.pub-table td:last-child {
+
+  min-width: 170px;
+
+}
+
+.pub-table tbody tr:hover {
+
+  background: #f8fafc;
+
+}
+
+.pub-table tbody tr:last-child td {
+
+  border-bottom: 0;
+
+}
+
+.pub-secondary {
+
+  display: block;
+
+  color: var(--muted);
+
+  font-size: 12px;
+
+  line-height: 1.5;
+
+  margin-top: 5px;
+
+  overflow-wrap: anywhere;
+
+}
+
+.pub-table-footer {
+
+  padding-top: 16px;
+
+  margin-top: 12px;
+
+  border-top: 1px solid var(--border);
+
+  color: var(--muted);
+
+  font-size: 12px;
+
+}
+
+
+/* =========================================
+   PUBLICACIONES - ENLACES
+========================================= */
+
+.pub-link {
+
+  display: block;
+
+  width: fit-content;
+
+  max-width: 100%;
+
+  color: var(--primary);
+
+  font-size: 12px;
+
+  font-weight: 600;
+
+  text-decoration: none;
+
+  margin-top: 6px;
+
+  overflow-wrap: anywhere;
+
+}
+
+.pub-link:hover {
+
+  text-decoration: underline;
+
+}
+
+.pub-link:focus-visible {
+
+  outline: 2px solid var(--primary);
+
+  outline-offset: 3px;
+
+  border-radius: 3px;
+
+}
+
+
+/* =========================================
+   PUBLICACIONES - PLATAFORMAS
+========================================= */
+
+.pub-platform {
+
+  display: inline-block;
+
+  padding: 5px 9px;
+
+  border-radius: 6px;
+
+  background: #eaf0fa;
+
+  color: var(--primary-hover);
+
+  font-size: 11px;
+
+  font-weight: 600;
+
+  white-space: nowrap;
+
+}
+
+
+/* =========================================
+   PUBLICACIONES - ESTADOS
+========================================= */
+
+.pub-state {
+
+  display: inline-block;
+
+  padding: 5px 9px;
+
+  border-radius: 20px;
+
+  background: #f1f5f9;
+
+  color: #475569;
+
+  font-size: 11px;
+
+  font-weight: 600;
+
+  white-space: nowrap;
+
+  text-transform: capitalize;
+
+}
+
+.pub-state-activo {
+
+  background: #dcfce7;
+
+  color: var(--success);
+
+}
+
+.pub-state-borrador {
+
+  background: #dbeafe;
+
+  color: #1d4ed8;
+
+}
+
+.pub-state-pausado {
+
+  background: #fef3c7;
+
+  color: var(--warning);
+
+}
+
+.pub-state-inactivo {
+
+  background: #fee2e2;
+
+  color: #991b1b;
+
+}
+
+.pub-state-archivado {
+
+  background: #e2e8f0;
+
+  color: #475569;
+
+}
+
+
+/* =========================================
+   PUBLICACIONES - ACCIONES
+========================================= */
+
+.pub-actions {
+
+  display: flex;
+
+  align-items: center;
+
+  flex-wrap: wrap;
+
+  gap: 8px;
+
+}
+
+.pub-actions .pub-button,
+.pub-actions button {
+
+  padding: 7px 12px;
+
+  font-size: 12px;
+
+  white-space: nowrap;
+
+  flex-shrink: 0;
+
+}
+
+
+/* =========================================
+   PUBLICACIONES - ESTADOS VACÍOS Y CARGA
+========================================= */
+
+.pub-empty {
+
+  padding: 45px 20px;
+
+  text-align: center;
+
+  color: var(--muted);
+
+  line-height: 1.6;
+
+  overflow-wrap: anywhere;
+
+}
+
+.pub-empty h3 {
+
+  color: var(--text);
+
+  margin-bottom: 10px;
+
+}
+
+.pub-empty p {
+
+  margin-bottom: 16px;
+
+}
+
+.pub-loading {
+
+  min-height: 190px;
+
+  display: flex;
+
+  flex-direction: column;
+
+  align-items: center;
+  justify-content: center;
+
+  gap: 16px;
+
+  color: var(--muted);
+
+}
+
+.pub-spinner {
+
+  width: 34px;
+
+  height: 34px;
+
+  border: 3px solid var(--border);
+
+  border-top-color: var(--primary);
+
+  border-radius: 50%;
+
+  animation: ah-spin .8s linear infinite;
+
+}
+
+
+/* =========================================
+   PUBLICACIONES - FORMULARIO
+========================================= */
+
+.pub-dialog {
+
+  width: min(680px, calc(100% - 32px));
+
+  max-height: 90vh;
+
+  max-height: 90dvh;
+
+  padding: 0;
+
+  overflow-y: auto;
+
+  background: var(--white);
+
+  border: 1px solid var(--border);
+
+  border-radius: 16px;
+
+  color: var(--text);
+
+  box-shadow: 0 20px 80px #0003;
+
+}
+
+.pub-dialog::backdrop {
+
+  background: rgba(15,23,42,.55);
+
+}
+
+.pub-dialog-header {
+
+  display: flex;
+
+  align-items: center;
+  justify-content: space-between;
+
+  gap: 12px;
+
+  padding: 22px;
+
+  position: sticky;
+
+  top: 0;
+
+  background: var(--white);
+
+  border-bottom: 1px solid var(--border);
+
+  z-index: 2;
+
+}
+
+.pub-dialog-header h2 {
+
+  margin: 0;
+
+  font-size: 18px;
+
+}
+
+#pub-close {
+
+  display: grid;
+
+  place-items: center;
+
+  width: 34px;
+
+  height: 34px;
+
+  flex-shrink: 0;
+
+  background: #f8fafc;
+
+  color: var(--muted);
+
+  border: 1px solid var(--border);
+
+  border-radius: 8px;
+
+  font-size: 20px;
+
+}
+
+#pub-close:hover:not(:disabled) {
+
+  background: #e2e8f0;
+
+}
+
+.pub-dialog-body {
+
+  padding: 22px;
+
+}
+
+.pub-dialog-body fieldset {
+
+  padding: 0;
+
+  margin: 0;
+
+  border: 0;
+
+  min-width: 0;
+
+}
+
+.pub-field {
+
+  margin-bottom: 18px;
+
+  min-width: 0;
+
+}
+
+.pub-field label {
+
+  display: block;
+
+  margin-bottom: 8px;
+
+  font-size: 13px;
+
+  font-weight: 600;
+
+  color: var(--text);
+
+}
+
+.pub-field input,
+.pub-field select,
+.pub-field textarea {
+
+  width: 100%;
+
+  min-height: 42px;
+
+}
+
+.pub-field textarea {
+
+  min-height: 90px;
+
+  resize: vertical;
+
+  line-height: 1.6;
+
+}
+
+.pub-field small {
+
+  display: block;
+
+  margin-top: 6px;
+
+  color: var(--muted);
+
+  font-size: 11px;
+
+  line-height: 1.5;
+
+}
+
+.pub-field input[readonly] {
+
+  background: #f8fafc;
+
+  color: var(--muted);
+
+}
+
+.pub-form-grid {
+
+  display: grid;
+
+  grid-template-columns:
+    repeat(2, minmax(0, 1fr));
+
+  gap: 16px;
+
+}
+
+.pub-dialog-footer {
+
+  display: flex;
+
+  align-items: center;
+  justify-content: flex-end;
+
+  flex-wrap: wrap;
+
+  gap: 10px;
+
+  padding: 18px 22px;
+
+  position: sticky;
+
+  bottom: 0;
+
+  background: var(--white);
+
+  border-top: 1px solid var(--border);
+
+  z-index: 2;
+
+}
+
+
+/* =========================================
+   PUBLICACIONES - ERRORES
+========================================= */
+
+.pub-form-error {
+
+  padding: 12px;
+
+  margin-top: 8px;
+
+  border-radius: 8px;
+
+  background: #fef2f2;
+
+  color: var(--danger);
+
+  font-size: 13px;
+
+  line-height: 1.5;
+
+  overflow-wrap: anywhere;
+
+}
+
+.pub-form-error:empty {
+
+  display: none;
+
+}
+
+
+/* =========================================
+   PUBLICACIONES - NOTIFICACIONES
+========================================= */
+
+.pub-notification {
+
+  position: fixed;
+
+  right: 24px;
+
+  bottom: 24px;
+
+  max-width: min(420px, calc(100% - 48px));
+
+  padding: 16px 22px;
+
+  background: var(--navy);
+
+  color: var(--white);
+
+  border-radius: 10px;
+
+  box-shadow: 0 8px 30px #0002;
+
+  z-index: 110;
+
+  font-size: 13px;
+
+  line-height: 1.5;
+
+  overflow-wrap: anywhere;
+
+}
+
+.pub-notification-error {
+
+  background: var(--danger);
+
+}
+
+
+/* =========================================
    RESPONSIVE
+   PANTALLAS MEDIANAS
 ========================================= */
 
 @media (max-width: 1100px) {
 
   .metrics {
 
-    grid-template-columns: repeat(2,minmax(0,1fr));
+    grid-template-columns:
+      repeat(2,minmax(0,1fr));
+
+  }
+
+  .pub-filters {
+
+    gap: 10px;
+
+  }
+
+  .pub-metric {
+
+    padding: 18px;
 
   }
 
 }
 
+
+/* =========================================
+   RESPONSIVE
+   TABLETS Y MÓVILES
+========================================= */
 
 @media (max-width: 760px) {
 
@@ -1703,8 +2686,46 @@ dialog::backdrop {
 
   }
 
+  /* PUBLICACIONES */
+
+  .pub-heading h1 {
+
+    font-size: 24px;
+
+  }
+
+  .pub-panel,
+  .pub-context {
+
+    padding: 16px;
+
+  }
+
+  .pub-metrics {
+
+    gap: 10px;
+
+  }
+
+  .pub-metric {
+
+    padding: 16px;
+
+  }
+
+  .pub-metric strong {
+
+    font-size: 26px;
+
+  }
+
 }
 
+
+/* =========================================
+   RESPONSIVE
+   MÓVILES
+========================================= */
 
 @media (max-width: 600px) {
 
@@ -1766,6 +2787,7 @@ dialog::backdrop {
   .toast {
 
     right: 16px;
+
     bottom: 16px;
 
     max-width: calc(100% - 32px);
@@ -1778,8 +2800,120 @@ dialog::backdrop {
 
   }
 
+
+  /* PUBLICACIONES */
+
+  .pub-heading {
+
+    align-items: stretch;
+
+  }
+
+  .pub-heading > div {
+
+    width: 100%;
+
+  }
+
+  .pub-heading > .pub-button {
+
+    width: 100%;
+
+  }
+
+  .pub-context .pub-field {
+
+    width: 100%;
+
+    min-width: 0;
+
+  }
+
+  .pub-refresh {
+
+    width: 100%;
+
+    justify-content: space-between;
+
+  }
+
+  .pub-metrics {
+
+    grid-template-columns:
+      repeat(2, minmax(0, 1fr));
+
+  }
+
+  .pub-metric:first-child {
+
+    grid-column: 1 / -1;
+
+  }
+
+  .pub-filters input,
+  .pub-filters select,
+  #pub-search,
+  #pub-filter-launch,
+  #pub-filter-campaign,
+  #pub-filter-platform,
+  #pub-filter-state {
+
+    width: 100%;
+
+    min-width: 0;
+
+    flex: 1 1 100%;
+
+  }
+
+  .pub-form-grid {
+
+    grid-template-columns: 1fr;
+
+    gap: 0;
+
+  }
+
+  .pub-dialog {
+
+    width: calc(100% - 24px);
+
+    max-height: calc(100vh - 24px);
+
+    max-height: calc(100dvh - 24px);
+
+  }
+
+  .pub-dialog-header,
+  .pub-dialog-body {
+
+    padding: 18px;
+
+  }
+
+  .pub-dialog-footer {
+
+    padding: 16px 18px;
+
+  }
+
+  .pub-notification {
+
+    right: 16px;
+
+    bottom: 16px;
+
+    max-width: calc(100% - 32px);
+
+  }
+
 }
 
+
+/* =========================================
+   RESPONSIVE
+   PANTALLAS PEQUEÑAS
+========================================= */
 
 @media (max-width: 360px) {
 
@@ -1795,6 +2929,18 @@ dialog::backdrop {
 
   }
 
+  .pub-metrics {
+
+    grid-template-columns: 1fr;
+
+  }
+
+  .pub-dialog-footer .pub-button {
+
+    flex: 1 1 100%;
+
+  }
+
 }
 
 
@@ -1805,13 +2951,15 @@ dialog::backdrop {
 
 @media (prefers-reduced-motion: reduce) {
 
-  .loading-spinner {
+  .loading-spinner,
+  .pub-spinner {
 
     animation: none;
 
   }
 
-  .button {
+  .button,
+  .pub-button {
 
     transition: none;
 
@@ -1824,6 +2972,13 @@ dialog::backdrop {
    FIN DE STYLES.CSS
 
    AUTOMATION HUB
-   ETAPA 3D
-   BACKEND V5
+   ETAPA 3E
+   BACKEND V6
+
+   MÓDULOS:
+   - Dashboard
+   - Clientes
+   - Lanzamientos
+   - Campañas
+   - Publicaciones
 ========================================= */
