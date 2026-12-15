@@ -1899,11 +1899,27 @@ async function abrirCampana(id = null) {
    ACTUALIZAR MEMORIA LOCAL
 ========================================= */
 
+
 function camActualizarRegistro(
   registro,
   cliente,
   id = null
 ) {
+
+  /* INVALIDAR CACHÉ DE PUBLICACIONES */
+
+  if (
+
+    typeof invalidatePublicationCache === "function"
+
+  ) {
+
+    invalidatePublicationCache();
+
+  }
+
+
+  /* VALIDAR REGISTRO */
 
   if (
 
@@ -1998,7 +2014,6 @@ function camActualizarRegistro(
   return true;
 
 }
-
 
 /* =========================================
    GUARDAR CAMPAÑA
