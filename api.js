@@ -3,10 +3,19 @@
  * AUTOMATION HUB
  * API CLIENT
  *
- * Etapa 3E
+ * Etapa 3F
  * Optimización de rendimiento
- * Compatible con Backend V6
- * Módulos de Lanzamientos, Campañas y Publicaciones
+ * Compatible con Backend V7
+ * Esquema V2.1
+ *
+ * Módulos:
+ * Clientes
+ * Lanzamientos
+ * Campañas
+ * Publicaciones
+ * Lógicas de automatización
+ * Editor visual
+ * Historial de versiones
  */
 
 
@@ -58,15 +67,17 @@ const API_READ_ACTIONS = new Set([
 
   "campanas.obtener",
 
-  "automatizaciones.listar",
-
-  "automatizaciones.obtener",
-
   "publicaciones.listar",
 
   "publicaciones.cargar",
 
   "publicaciones.obtener",
+
+  "automatizaciones.listar",
+
+  "automatizaciones.cargar",
+
+  "automatizaciones.obtener",
 
   "versiones.listar",
 
@@ -578,6 +589,7 @@ async function apiCargarWorkspace() {
 /* =========================================
    FIN DE API.JS
    AUTOMATION HUB
-   ETAPA 3E
-   BACKEND V6
+   ETAPA 3F
+   BACKEND V7
+   ESQUEMA V2.1
 ========================================= */
