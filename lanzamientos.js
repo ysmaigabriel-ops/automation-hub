@@ -3,10 +3,10 @@
  * AUTOMATION HUB
  * LANZAMIENTOS.JS
  *
- * Etapa 3D
+ * Etapa 3E
  * Optimización de rendimiento
- * Compatible con Backend V5
- * Integración con módulo de Campañas
+ * Compatible con Backend V6
+ * Integración con Campañas y Publicaciones
  */
 
 
@@ -1904,6 +1904,8 @@ async function guardarLanzamiento(
 
   let sincronizar = false;
 
+  let guardado = false;
+
 
   try {
 
@@ -1938,6 +1940,8 @@ async function guardarLanzamiento(
 
     }
 
+    guardado = true;
+
 
     /* RECUPERAR REGISTRO GUARDADO */
 
@@ -1959,48 +1963,240 @@ async function guardarLanzamiento(
     );
 
 
-   
-/* =====================================
-   INVALIDAR CACHÉ DE MÓDULOS RELACIONADOS
-   INTEGRACIÓN BACKEND V6
-===================================== */
+    /* =====================================
+       INVALIDAR CACHÉ DE MÓDULOS RELACIONADOS
+       INTEGRACIÓN BACKEND V6
+    ===================================== */
 
-if (typeof camInvalidarCache === "function") {
+    if (typeof camInvalidarCache === "function") {
 
-  camInvalidarCache(cliente);
+      camInvalidarCache(cliente);
 
-  console.debug(
+      console.debug(
 
-    "[Automation Hub Lanzamientos]",
+        "[Automation Hub Lanzamientos]",
 
-    "Caché de Campañas invalidada",
+        "Caché de Campañas invalidada",
 
-    cliente
+        cliente
 
-  );
+      );
 
-}
+    }
 
-if (typeof invalidatePublicationCache === "function") {
+    if (typeof invalidatePublicationCache === "function") {
 
-  invalidatePublicationCache();
+      invalidatePublicationCache();
 
-  console.debug(
+      console.debug(
 
-    "[Automation Hub Lanzamientos]",
+        "[Automation Hub Lanzamientos]",
 
-    "Caché de Publicaciones invalidada",
+        "Caché de Publicaciones invalidada",
 
-    cliente
+        cliente
 
-  );
+      );
+
+    }
+
+
+    /* =====================================
+       ACTUALIZAR MÉTRICAS DEL DASHBOARD
+    ===================================== */
+
+    if (
+
+      !id &&
+
+      typeof updateSummaryMetric === "function"
+
+    ) {
+
+      updateSummaryMetric(
+
+        "lanzamientos",
+
+        1
+
+      );
+
+    }
+
+
+    /* =====================================
+       ACTUALIZAR INTERFAZ
+    ===================================== */
+
+    if (actualizado) {
+
+      lanActualizarFiltros();
+
+      renderTablaLanzamientos();
+
+      lanMostrarSincronizacion("memory");
+
+    } else {
+
+      lanInvalidarCache(cliente);
+
+      sincronizar = true;
+
+    }
+
+
+    /* CERRAR FORMULARIO */
+
+    if (dialog.isConnected && dialog.open) {
+
+      dialog.close();
+
+    }
+
+
+    /* NOTIFICACIÓN */
+
+    notify(
+
+      id
+
+        ? "Lanzamiento actualizado correctamente."
+
+        : "Lanzamiento creado correctamente."
+
+    );
+
+
+  } catch (error) {
+
+    /* VALIDAR SESIÓN ANTES DE MOSTRAR ERRORES */
+
+    if (
+
+      session !== sessionVersion ||
+
+      workspace !== APP.workspaceId ||
+
+      context !== lanContextKey()
+
+    ) {
+
+      return;
+
+    }
+
+    console.error(
+
+      "[Automation Hub Lanzamientos]",
+
+      error
+
+    );
+
+
+    /*
+     * Si el backend ya guardó el registro,
+     * evitar que el usuario repita la operación.
+     */
+
+    if (guardado) {
+
+      lanInvalidarCache(cliente);
+
+      sincronizar = true;
+
+      if (dialog.isConnected && dialog.open) {
+
+        dialog.close();
+
+      }
+
+      notify(
+
+        "El lanzamiento fue guardado. Actualizando la información.",
+
+        false
+
+      );
+
+    } else if (dialog.isConnected) {
+
+      status.textContent =
+
+        error.message ||
+
+        "No se pudo guardar el lanzamiento.";
+
+      status.hidden = false;
+
+    }
+
+
+  } finally {
+
+    /* =====================================
+       LIBERAR BLOQUEO DEL FORMULARIO
+    ===================================== */
+
+    if (
+
+      session === sessionVersion &&
+
+      workspace === APP.workspaceId &&
+
+      context === lanContextKey()
+
+    ) {
+
+      LAN.saving = false;
+
+      if (dialog.isConnected) {
+
+        button.disabled = false;
+
+        button.textContent = "Guardar lanzamiento";
+
+        cancel.disabled = false;
+
+      }
+
+      lanActualizarBotonNuevo();
+
+
+      /* SINCRONIZACIÓN DE RESPALDO */
+
+      if (
+
+        sincronizar &&
+
+        APP.page === "lanzamientos" &&
+
+        LAN.cliente === cliente
+
+      ) {
+
+        await cargarLanzamientos(true);
+
+      }
+
+    }
+
+  }
 
 }
 
 
 /* =========================================
    FIN DE LANZAMIENTOS.JS
+
    AUTOMATION HUB
-   ETAPA 3D
-   BACKEND V5
+   ETAPA 3E
+   BACKEND V6
+
+   INTEGRACIONES:
+   - Dashboard
+   - Clientes
+   - Campañas
+   - Publicaciones
+
 ========================================= */
