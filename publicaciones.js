@@ -3,15 +3,16 @@
  * AUTOMATION HUB
  * PUBLICACIONES V2
  * Etapa 3E.5
+ * Compatible con Backend V6
  *
  * Registro manual
  * Carga agrupada
  * Filtros locales
  * Caché por workspace y cliente
+ * Corrección de permisos de edición
  */
 
 const PUB = {
-
   records: [],
   campaigns: [],
   launches: [],
@@ -39,7 +40,6 @@ const PUB = {
     platform: "",
     state: ""
   }
-
 };
 
 
@@ -123,11 +123,9 @@ function pubNormalize(value) {
 function pubContext() {
 
   return {
-
     session: sessionVersion,
     workspace: APP.workspaceId,
     generation: APP.workspaceGeneration
-
   };
 
 }
@@ -323,27 +321,16 @@ function resetPublicationModule() {
 
 /* =========================================
    PERMISOS
+   CORRECCIÓN V6
+
+   Utiliza el mismo criterio que
+   Lanzamientos y Campañas.
 ========================================= */
 
 function pubCanEdit() {
 
-  const membership = APP.workspaces.find(
-
-    w => w.id_workspace === APP.workspaceId
-
-  );
-
-  if (!membership) return false;
-
-  return [
-
-    "owner",
-
-    "admin",
-
-    "editor"
-
-  ].includes(membership.rol);
+  return ["owner", "admin", "editor"]
+    .includes(APP.summary?.rol);
 
 }
 
@@ -2240,6 +2227,13 @@ async function changePublicationState(id) {
 
 /* =========================================
    FIN DE PUBLICACIONES.JS
+
    AUTOMATION HUB
    ETAPA 3E.5
+   BACKEND V6
+
+   PERMISOS UNIFICADOS
+   - Lanzamientos
+   - Campañas
+   - Publicaciones
 ========================================= */
