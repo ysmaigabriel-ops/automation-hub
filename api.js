@@ -3,10 +3,10 @@
  * AUTOMATION HUB
  * API CLIENT
  *
- * Etapa 3D
+ * Etapa 3E
  * Optimización de rendimiento
- * Compatible con Backend V5
- * Módulos de Lanzamientos y Campañas
+ * Compatible con Backend V6
+ * Módulos de Lanzamientos, Campañas y Publicaciones
  */
 
 
@@ -63,6 +63,10 @@ const API_READ_ACTIONS = new Set([
   "automatizaciones.obtener",
 
   "publicaciones.listar",
+
+  "publicaciones.cargar",
+
+  "publicaciones.obtener",
 
   "versiones.listar",
 
@@ -574,6 +578,6 @@ async function apiCargarWorkspace() {
 /* =========================================
    FIN DE API.JS
    AUTOMATION HUB
-   ETAPA 3D
-   BACKEND V5
+   ETAPA 3E
+   BACKEND V6
 ========================================= */
