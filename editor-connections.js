@@ -1,9 +1,10 @@
 
 /**
  * AUTOMATION HUB
- * EDITOR CONNECTIONS V1.1
+ * EDITOR CONNECTIONS V1.2.1
  * Editor horizontal interactivo
- * Etapa 3F.9
+ * Compatible con navegación libre V1.2
+ * Corrección del cierre del menú contextual
  */
 
 const EDC = {
@@ -1929,6 +1930,18 @@ document.addEventListener("keydown", evento => {
 
 });
 
+
+/* =========================================
+   CERRAR MENÚ AL HACER CLIC FUERA
+   CORRECCIÓN V1.2.1
+========================================= */
+
+/*
+ * El evento se ejecuta en fase de captura.
+ * Esto permite cerrar el menú antes de que
+ * editor-navigation.js intercepte pointerdown.
+ */
+
 document.addEventListener("pointerdown", evento => {
 
   if (
@@ -1943,7 +1956,7 @@ document.addEventListener("pointerdown", evento => {
 
   }
 
-});
+}, true);
 
 
 /* =========================================
@@ -2262,7 +2275,8 @@ window.addEventListener("blur", () => {
 
 edcInstalarEstilos();
 
+
 /* =========================================
    FIN DE EDITOR-CONNECTIONS.JS
-   AUTOMATION HUB V1.1
+   AUTOMATION HUB V1.2.1
 ========================================= */
